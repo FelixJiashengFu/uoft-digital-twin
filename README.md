@@ -1,22 +1,32 @@
 # 多伦多大学数字孪生 · UofT St. George Digital Twin
 
 A browser-based 3D model of the University of Toronto St. George campus and its
-surroundings, built from OpenStreetMap data and rendered with Three.js.
+surroundings, built from OpenStreetMap data and rendered with Three.js. One HTML file,
+no install, no account.
 
 **Live:** https://felixjiashengfu.github.io/uoft-digital-twin/
 
+![The St. George campus on a July afternoon, with building labels and the simulated campus overview](docs/overview.jpg)
+
 ## What it does
 
-- **Real geometry**: 3,532 building footprints (including 1,310 detailed 3D parts),
+- **Real geometry**: 3,578 building footprints (including 1,310 detailed 3D parts),
   heights, roof shapes (gabled, hipped, pyramidal, dome), facade colours, roads,
-  green space, 1,724 mapped trees, TTC Line 1/2 and stations.
+  green space, 1,802 mapped trees, TTC Line 1/2 and stations. OSM snapshot of 7 December 2026.
+- **Street detail** (new in v1.1): zoom in to see double yellow centre lines and dashed lane
+  lines on the main roads, ladder and line crosswalks, painted bike lanes and cycle tracks,
+  the 505 / 506 / 510 streetcar tracks with their stops, and 92 statues, public artworks,
+  monuments, plaques, ghost bikes and fountains. Fountains hold water from mid-May to
+  mid-October and are shown drained in winter.
 - **Real sun**: sun position computed for Toronto at any date and time, with
   shadows, sky colour, sunrise/sunset, and lit windows at night.
 - **Seasonal trees**: foliage colour follows the chosen date (autumn colours in October).
 - **Data layers**: realistic, building function, height, and two *simulated* layers
   (occupancy, energy) driven by a schedule model per building type.
-- **Inspect & search**: click any building for its OSM attributes, landmark notes,
-  and simulated live readings; search in English or Chinese; guided campus tour.
+- **Inspect & search**: click any building for its OSM attributes (height, floors, year,
+  material, architect and heritage status where mapped), landmark notes and simulated live
+  readings; click a statue or artwork label for its artist, year and material where mapped. Search covers
+  buildings and street objects, in English or Chinese. Guided campus tour.
 - **Smooth zoom**: every wheel notch, pinch or `+`/`-` key press eases out over about
   0.3 s (frame-rate independent) and zooms about the exact point under the cursor;
   dragging keeps the grabbed point under the pointer. `tools/qa.mjs` measures one notch
@@ -26,17 +36,25 @@ surroundings, built from OpenStreetMap data and rendered with Three.js.
   the button next to the clock switches the whole interface to Chinese, and `?lang=zh`
   opens it in Chinese.
 
+| Street level: College Street at University Avenue | A statue with its details panel |
+| --- | --- |
+| ![Crosswalks, lane markings, bike lanes and streetcar tracks at College Street and University Avenue](docs/street.jpg) | ![The Equestrian Statue of Edward VII in Queen's Park, selected](docs/statue.jpg) |
+
 The occupancy, energy, indoor temperature and CO₂ values are simulated, not
-sensor readings. Outdoor temperature uses Toronto climate normals.
+sensor readings. Outdoor temperature uses Toronto climate normals. Lane markings and
+bike lanes are drawn from OSM road tags (`lanes`, `oneway`, `cycleway:*`) on a fixed road
+width per road class, so they show the layout of a street rather than surveyed paint.
+Statues and monuments use simple stand-in shapes at their mapped positions.
 
 ## Layout
 
 ```
-tools/fetch_osm.sh   download raw Overpass extracts into data/osm/
+tools/fetch_osm.sh   download raw Overpass extracts into data/osm/ (retries; OVERPASS_API picks a mirror)
 tools/process.py     project, clean and classify into data/campus.json
 tools/build.mjs      inline the dataset into the viewer → dist/
 tools/qa.mjs         automated browser checks (headless Chrome): language default, zoom
-                     smoothness, pan/rotate/pinch, fly-to; writes qa/report.json and screenshots
+                     smoothness, pan/rotate/pinch, fly-to, street detail; writes qa/report.json and screenshots
+tools/shots.mjs      renders the README screenshots in docs/
 src/index.html       viewer source (data placeholder: __TWIN_DATA__)
 dist/index.html      standalone page — open directly in a browser
 dist/uoft-twin.html  same page without a document skeleton (for publishing)
@@ -53,7 +71,7 @@ Deno (or Node 20+).
 python3 -I tools/process.py data/osm data/campus.json
 deno run -A tools/build.mjs               # → dist/uoft-twin.html, dist/index.html
 deno install                              # playwright-core, for the checks
-deno run -A --unsafe-proto tools/qa.mjs   # 20 checks in headless Chrome; add a URL to check the live site
+deno run -A --unsafe-proto tools/qa.mjs   # 23 checks in headless Chrome; add a URL to check the live site
 ```
 
 ## Controls

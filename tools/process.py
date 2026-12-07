@@ -7,6 +7,7 @@ Coordinates are projected to a local tangent plane centred on the study area
 """
 import json
 import math
+import os
 import re
 import sys
 from collections import defaultdict
@@ -481,7 +482,7 @@ def make_meta(r, campus):
     if lv:
         m['l'] = int(round(lv))
     for k, kk in (('start_date', 'y'), ('operator', 'op'), ('wikipedia', 'w'), ('building:material', 'mat'),
-                  ('website', 'web')):
+                  ('website', 'web'), ('architect', 'arch'), ('building:architecture', 'sty'), ('heritage', 'her')):
         if t.get(k):
             m[kk] = t[k]
     m['cp'] = 1 if campus else 0
@@ -627,6 +628,89 @@ for g in geo:
     m = meta[g['m']]
     m['h'] = max(m.get('h', 0), g['z'][2] / 10)
 
+# ---------------------------------------------------------------- street detail
+# Lane markings, bike lanes and crosswalks are derived from the road tags and stored as
+# ready-offset centre lines, so the viewer only has to draw ribbons. Offsets assume the
+# viewer's fixed carriageway half-widths below (keep in sync with ROAD_STYLE in src/index.html).
+
+ROAD_HW = {'major': 7.2, 'minor': 4.6, 'service': 2.6, 'path': 1.3}
+MARKED = {'primary', 'secondary', 'tertiary', 'trunk'}
+street = defaultdict(list)
+
+
+def offset_line(pts, d):
+    """Offset an open polyline by d metres to its left (negative: right), with mitred joins."""
+    n = len(pts)
+    if n < 2:
+        return []
+    segs = []
+    for i in range(n - 1):
+        dx, dy = pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]
+        L = math.hypot(dx, dy) or 1e-9
+        segs.append((-dy / L, dx / L))
+    out = []
+    for i in range(n):
+        if i == 0 or i == n - 1:
+            nx, ny = segs[0] if i == 0 else segs[-1]
+        else:
+            (ax, ay), (bx, by) = segs[i - 1], segs[i]
+            mx, my = ax + bx, ay + by
+            ml = math.hypot(mx, my)
+            if ml < 1e-6:
+                nx, ny = bx, by
+            else:
+                mx, my = mx / ml, my / ml
+                k = 1 / max(mx * ax + my * ay, 0.5)  # mitre, limited to 2x on sharp bends
+                nx, ny = mx * k, my * k
+        out.append((pts[i][0] + nx * d, pts[i][1] + ny * d))
+    return out
+
+
+def street_detail(t, hw, cls, piece):
+    if len(piece) < 2:
+        return
+    half = ROAD_HW[cls]
+    oneway = t.get('oneway') in ('yes', '1', '-1')
+    # lane markings on the main roads: double yellow centre line on two-way roads, dashed white lane lines
+    if hw in MARKED:
+        n = int(min(max(num(t.get('lanes')) or 2, 1), 8))
+        if oneway:
+            lw = 2 * half / n
+            for j in range(1, n):
+                street['white'].append(enc(offset_line(piece, -half + j * lw)))
+        else:
+            for s in (-0.16, 0.16):
+                street['yellow'].append(enc(offset_line(piece, s)))
+            k = max(1, n // 2)
+            for j in range(1, k):
+                for side in (-1, 1):
+                    street['white'].append(enc(offset_line(piece, side * j * half / k)))
+    # painted bike lanes and cycle tracks along the kerb
+    if cls in ('major', 'minor'):
+        both = t.get('cycleway:both')
+        plain = t.get('cycleway')
+        for side, sign in (('left', 1), ('right', -1)):
+            v = t.get(f'cycleway:{side}') or both
+            if v is None and plain:
+                # a bare cycleway= tag means both kerbs on a two-way road, the kerb on the right of travel otherwise
+                if not oneway or (side == 'right') == (t.get('oneway') != '-1'):
+                    v = plain
+            if v in ('lane', 'track'):
+                street['bike' if v == 'lane' else 'track'].append(enc(offset_line(piece, sign * (half - 0.9))))
+    # crosswalks: side lines for "lines" and "ladder", bars for "ladder" and "zebra"
+    if 'crossing' in (t.get('footway'), t.get('cycleway'), t.get('path')):
+        c, mk = t.get('crossing'), t.get('crossing:markings') or ''
+        if c == 'unmarked' or mk in ('no', 'surface'):
+            return
+        bars = 'ladder' in mk or 'zebra' in mk or c == 'zebra' or t.get('crossing_ref') == 'zebra'
+        sides = 'lines' in mk or 'ladder' in mk or (not bars and c in ('traffic_signals', 'marked', 'uncontrolled', 'pedestrian_signals'))
+        if sides:
+            for s in (-1.6, 1.6):
+                street['xside'].append(enc(offset_line(piece, s)))
+        if bars:
+            street['xbar'].append(enc(piece))
+
+
 # ---------------------------------------------------------------- landscape
 
 land = load('landscape')
@@ -692,6 +776,7 @@ for e in land:
         for piece in clip_line(g, XMIN, YMIN, XMAX, YMAX):
             piece = dp(piece, 0.4)
             roads[cls].append(enc(piece))
+            street_detail(t, hw, cls, piece)
             name = t.get('name')
             if name and cls in ('major', 'minor'):
                 L = sum(math.hypot(piece[i + 1][0] - piece[i][0], piece[i + 1][1] - piece[i][1]) for i in range(len(piece) - 1))
@@ -719,6 +804,89 @@ for e in load('trees'):
         hgt = num(e.get('tags', {}).get('height'))
         trees += [round(x * 10), round(y * 10), round((hgt or 0) * 10)]
 
+# ---------------------------------------------------------------- streetcars, public art, memorials, fountains
+
+tram_stops = []
+pois = []
+if os.path.exists(f'{SRC}/details.json'):
+    stop_routes = defaultdict(set)
+    if os.path.exists(f'{SRC}/routes.json'):
+        for rel in load('routes'):
+            ref = re.sub(r'[A-Z]$', '', rel.get('tags', {}).get('ref', ''))
+            if not ref.startswith('5'):  # day routes only (3xx are the Blue Night services)
+                continue
+            for m in rel.get('members', []):
+                if m.get('type') == 'node':
+                    stop_routes[m['ref']].add(ref)
+    for e in load('details'):
+        t = e.get('tags', {})
+        if t.get('railway') == 'tram' and e['type'] == 'way':
+            if t.get('tunnel') == 'yes' or (num(t.get('layer')) or 0) < 0:
+                continue
+            g = [proj(p) for p in e.get('geometry', [])]
+            for piece in clip_line(g, XMIN, YMIN, XMAX, YMAX):
+                piece = dp(piece, 0.2)
+                street['bed'].append(enc(piece))
+                for s in (-0.75, 0.75):  # TTC broad gauge, 1,495 mm
+                    street['rail'].append(enc(offset_line(piece, s)))
+            continue
+        if e['type'] == 'node':
+            x, y = proj(e)
+            r = 0.0
+        else:
+            ring = [proj(p) for p in e.get('geometry', []) if p]
+            if len(ring) < 3:
+                continue
+            if not close(ring[0], ring[-1]):
+                ring.append(ring[0])
+            x, y = centroid(ring)
+            r = math.sqrt(abs(signed_area(ring)) / math.pi)
+        if not (XMIN <= x <= XMAX and YMIN <= y <= YMAX):
+            continue
+        if t.get('railway') == 'tram_stop':
+            name = t.get('name', '')
+            if not name or (num(t.get('layer')) or 0) < 0:
+                continue
+            routes = stop_routes.get(e['id'], set())
+            for s in tram_stops:  # one label per stop, merging the stop positions of both directions
+                if s['n'] == name and math.hypot(s['x'] - x, s['y'] - y) < 160:
+                    s['r'] |= routes
+                    s['c'] += 1
+                    s['x'] += (x - s['x']) / s['c']
+                    s['y'] += (y - s['y']) / s['c']
+                    break
+            else:
+                tram_stops.append({'n': name, 'x': x, 'y': y, 'r': set(routes), 'c': 1})
+            continue
+        kind = None
+        art, mem = t.get('artwork_type', ''), t.get('memorial', '')
+        if t.get('amenity') == 'fountain':
+            kind = 'f'
+        elif mem == 'ghost_bike':
+            kind = 'g'
+        elif art in ('statue', 'bust') or mem == 'statue' or t.get('historic') == 'statue':
+            kind = 's'
+        elif mem in ('plaque', 'blue_plaque', 'stele', 'stone'):
+            kind = 'p'
+        elif t.get('tourism') == 'artwork':
+            kind = 'a'
+        elif t.get('historic') in ('memorial', 'monument'):
+            kind = 'm'
+        if not kind:
+            continue
+        p = {'k': kind, 'x': round(x * 10), 'y': round(y * 10), 'id': e['type'][0] + str(e['id'])}
+        if r:
+            p['r'] = round(r * 10)
+        for k, kk in (('name', 'n'), ('artist_name', 'ar'), ('start_date', 'd'), ('material', 'mat'),
+                      ('wikipedia', 'w'), ('subject:wikipedia', 'sw')):
+            if t.get(k):
+                p[kk] = t[k]
+        st = art or mem
+        if st and st not in ('statue', 'plaque', 'ghost_bike'):
+            p['t'] = st
+        pois.append(p)
+tram_stops = [[s['n'], round(s['x'] * 10), round(s['y'] * 10), ' '.join(sorted(s['r']))] for s in tram_stops]
+
 out = {
     'origin': [LAT0, LON0],
     'scale': [M_LAT, M_LON],
@@ -733,6 +901,9 @@ out = {
     'stations': stations,
     'trees': trees,
     'campusOutline': campus_outline,
+    'street': street,
+    'tramStops': tram_stops,
+    'pois': pois,
     'osmBase': None,
 }
 with open(f'{SRC}/buildings.json', encoding='utf-8') as f:
@@ -751,3 +922,5 @@ print('categories', dict(cats))
 print('areas', {k: len(v) for k, v in areas.items()}, 'roads', {k: len(v) for k, v in roads.items()})
 print('labels', len(labels), 'subway', len(subway), 'stations', stations, 'trees', len(trees) // 3)
 print('palette', len(palette))
+print('street', {k: len(v) for k, v in street.items()}, 'tram stops', len(tram_stops),
+      'pois', {k: sum(1 for p in pois if p['k'] == k) for k in 'sapgmf'})

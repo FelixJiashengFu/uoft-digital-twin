@@ -252,6 +252,27 @@ function zoomStats(z, x, y) {
   const north = await camState(page);
   check('compass turns the view north up', Math.abs(north.yaw) < 0.01, { yaw: +north.yaw.toFixed(4) });
 
+  // --- street detail: statues are searchable and open their own panel; thin markings show only when close
+  await page.fill('#q', 'Queen Victoria');
+  await page.keyboard.press('Enter');
+  await settle(page, 2000);
+  await waitIdle(page);
+  const poi = await page.evaluate(() => ({
+    panel: document.querySelector('#panelBody').textContent.includes('Queen Victoria') && document.querySelector('#panelBody').textContent.includes('Statue'),
+    label: !!document.querySelector('#labels .lb.poi.sel'), ...window.twin.street(),
+  }));
+  check('search finds a statue and opens its panel', poi.panel && poi.label, poi);
+  check('lane markings and crosswalks show close up', poi.visible === poi.fading && poi.fading >= 4, poi);
+  await page.screenshot({ path: join(OUT, 'desktop-statue.png') });
+  // College Street at St. George Street: crosswalks, bike lanes, streetcar tracks
+  await page.evaluate(() => { const c = window.twin.controls; c.jumpTo({ target: new c.target.constructor(-157, 0, 438), dist: 110, yaw: 0.5, pitch: 0.95 }); });
+  await settle(page, 700);
+  await page.screenshot({ path: join(OUT, 'desktop-street.png') });
+  await page.evaluate(() => window.twin.controls.jumpTo({ dist: 2400, pitch: 0.9 }));
+  await settle(page, 500);
+  const far = await page.evaluate(() => window.twin.street());
+  check('thin street markings are hidden from far away', far.visible === 0, far);
+
   // --- language switch is not remembered
   await page.click('#langBtn');
   await settle(page, 400);
