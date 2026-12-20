@@ -1,7 +1,7 @@
 // Automated browser checks for the built page in headless Chrome: language default, zoom smoothness,
 // pan / rotate / pinch / fly-to, and console errors. Writes qa/report.json and qa/*.png.
 // Usage: deno run -A --unsafe-proto tools/qa.mjs [url]   (without a url it serves dist/ itself)
-import { chromium } from 'playwright-core';
+import { launchChrome } from './chrome.mjs';
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -34,11 +34,7 @@ const report = { url: URL_, when: new Date().toISOString(), checks: [], errors: 
 const check = (name, ok, detail) => { report.checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== undefined ? '  ' + JSON.stringify(detail) : ''}`); };
 
 // Installed Chrome renders headless on the real GPU; set CHROME to use another browser binary.
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  headless: true,
-  args: ['--ignore-gpu-blocklist'],
-});
+const browser = await launchChrome();
 
 async function open(url, ctxOpts) {
   const ctx = await browser.newContext(ctxOpts);

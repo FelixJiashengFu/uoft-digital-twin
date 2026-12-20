@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 OUT=data/osm
 mkdir -p "$OUT"
 API=${OVERPASS_API:-https://overpass-api.de/api/interpreter}
-UA="uoft-digital-twin/1.1"
+UA="uoft-digital-twin/2.0"
 B='43.6545,-79.4060,43.6715,-79.3855'
 
 get() {  # get <file> <query>

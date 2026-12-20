@@ -1,20 +1,21 @@
 <title>U of T Digital Twin</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<meta name="theme-color" content="#102d4e">
+<meta name="description" content="Explore the University of Toronto St. George campus in 3D with a daylight timeline, footpath previews and simulated building comparisons.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23102d4e' width='32' height='32' rx='6'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M5 26h22M7 24V13h5m8 0h5v11M12 24V7h8v17m-4-13v5'/%3E%3C/svg%3E">
 <style>
-/* Layout: full-bleed survey scene; instrument panels docked to its edges like a theodolite readout. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
 :root {
   --surface: #f3f5f8;
-  --glass: rgba(246, 248, 251, 0.88);
+  --glass: rgba(252, 253, 255, .96);
   --glass-solid: #f6f8fb;
   --ink: #121b28;
   --ink-2: #4a5567;
-  --ink-3: #6f7a8d;
+  --ink-3: #52647a;
   --line: rgba(18, 27, 40, 0.12);
   --line-strong: rgba(18, 27, 40, 0.24);
-  --accent: #1f3c74;
+  --accent: #124f91;
   --accent-ink: #ffffff;
   --accent-soft: rgba(31, 60, 116, 0.10);
   --signal: #9a5a06;
@@ -28,17 +29,17 @@
   --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --gl: max(16px, env(safe-area-inset-left, 0px));
   --gr: max(16px, env(safe-area-inset-right, 0px));
-  --panel-w: 368px;
-  --r: 12px;
+  --panel-w: 352px;
+  --r: 11px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --surface: #121a26;
-    --glass: rgba(14, 20, 30, 0.84);
+    --glass: rgba(14, 25, 40, .96);
     --glass-solid: #0e141e;
     --ink: #e7ecf3;
     --ink-2: #a8b3c3;
-    --ink-3: #8592a5;
+    --ink-3: #a5b6cb;
     --line: rgba(231, 236, 243, 0.12);
     --line-strong: rgba(231, 236, 243, 0.26);
     --accent: #a3bdf0;
@@ -55,11 +56,11 @@
 }
 :root[data-theme="dark"] {
   --surface: #121a26;
-  --glass: rgba(14, 20, 30, 0.84);
+  --glass: rgba(14, 25, 40, .96);
   --glass-solid: #0e141e;
   --ink: #e7ecf3;
   --ink-2: #a8b3c3;
-  --ink-3: #8592a5;
+  --ink-3: #a5b6cb;
   --line: rgba(231, 236, 243, 0.12);
   --line-strong: rgba(231, 236, 243, 0.26);
   --accent: #a3bdf0;
@@ -107,12 +108,6 @@ button { cursor: pointer; }
 }
 .ui { position: absolute; z-index: 5; }
 
-.brand { top: 16px; left: var(--gl); width: 320px; padding: 14px 16px 12px; display: grid; gap: 8px; }
-.eyebrow { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); text-transform: uppercase; display: flex; gap: 8px; flex-wrap: wrap; }
-.brand h1 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 700; letter-spacing: 0.01em; text-wrap: balance; }
-.brand .sub { font-family: var(--f-display); font-stretch: 82%; font-weight: 600; font-size: 13px; letter-spacing: 0.02em; color: var(--ink-2); text-transform: uppercase; }
-.brand-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.clock { font-family: var(--f-mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); }
 .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .pill.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 2s ease-in-out infinite; }
 .pill.sim { background: var(--signal-soft); color: var(--signal); }
@@ -124,10 +119,6 @@ button { cursor: pointer; }
 .btn.lang { font-family: var(--f-mono); font-size: 12px; min-width: 44px; justify-content: center; }
 .btn svg { width: 14px; height: 14px; flex: none; }
 .spacer { flex: 1; }
-.credit { font-size: 11px; color: var(--ink-3); line-height: 1.45; border-top: 1px solid var(--line); padding-top: 8px; }
-.credit a { color: inherit; }
-
-.search { top: 16px; left: calc(var(--gl) + 336px); width: min(360px, calc(100% - var(--gl) - var(--gr) - 336px - var(--panel-w) - 16px)); }
 .search-box { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 42px; }
 .search-box svg { width: 16px; height: 16px; color: var(--ink-3); flex: none; }
 .search-box input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 14px; }
@@ -192,7 +183,6 @@ button { cursor: pointer; }
 .tourbar .prog { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 
 /* ---------- layers ---------- */
-.layers { left: var(--gl); bottom: calc(16px + var(--dock-h, 70px) + 12px); width: 320px; padding: 12px; display: grid; gap: 10px; }
 .seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 2px; border-radius: 9px; background: var(--accent-soft); }
 .seg button { border: 0; background: transparent; border-radius: 7px; padding: 6px 0; font-size: 12.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--glass-solid); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
@@ -212,14 +202,12 @@ button.lg-item:hover { background: var(--accent-soft); }
 .toggles input { accent-color: var(--accent); margin: 0; }
 
 /* ---------- map tools ---------- */
-.tools { right: calc(var(--gr) + var(--panel-w) + 14px); bottom: calc(16px + var(--dock-h, 70px) + 12px); display: grid; gap: 8px; justify-items: end; }
 .compass { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; }
 .compass svg { width: 34px; height: 34px; }
 .scalebar { padding: 4px 8px 5px; font-family: var(--f-mono); font-size: 11px; color: var(--ink-2); display: grid; gap: 2px; justify-items: start; }
 .scalebar i { display: block; height: 5px; border: 1.5px solid var(--ink-2); border-top: 0; }
 
 /* ---------- time dock ---------- */
-.dock { left: var(--gl); right: calc(var(--gr) + var(--panel-w) + 14px); bottom: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
 .play { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
 .play svg { width: 16px; height: 16px; }
 .timeline { flex: 1; min-width: 120px; display: grid; gap: 3px; }
@@ -268,39 +256,8 @@ button.lg-item:hover { background: var(--accent-soft); }
 #loading .bar i { display: block; height: 100%; width: 40%; background: var(--accent); animation: load 1.1s ease-in-out infinite; }
 @keyframes load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
-.only-narrow { display: none; }
-
-/* ---------- narrow screens ---------- */
-@media (max-width: 1100px) {
-  :root { --panel-w: 330px; }
-  .search { left: var(--gl); top: auto; bottom: auto; width: 320px; }
-  .search { top: calc(16px + var(--brand-h, 176px) + 8px); }
-}
-@media (max-width: 760px) {
-  .only-narrow { display: inline-flex; }
-  .brand { left: var(--gl); right: var(--gr); width: auto; top: 10px; padding: 10px 12px; gap: 6px; }
-  .brand h1 { font-size: 17px; }
-  .brand .sub, .brand .eyebrow { display: none; }
-  .credit { display: none; }
-  .search { left: var(--gl); right: var(--gr); width: auto; top: calc(10px + var(--brand-h, 92px) + 8px); }
-  .search-box { height: 38px; }
-  .search-box kbd { display: none; }
-  #panel { left: var(--gl); right: var(--gr); width: auto; top: auto; bottom: calc(16px + var(--dock-h, 112px) + 8px + 44px); max-height: 46%; }
-  #panel.collapsed { display: none; }
-  #app.sheet-open #panel { bottom: 16px; max-height: 54%; }
-  #app.sheet-open .layers, #app.sheet-open .dock, #app.sheet-open .tools { display: none; }
-  .layers { left: var(--gl); right: var(--gr); width: auto; bottom: calc(16px + var(--dock-h, 112px) + 8px); padding: 4px; display: flex; overflow-x: auto; gap: 6px; }
-  .layers .legend, .layers .toggles { display: none; }
-  .layers .seg { flex: 1; min-width: 300px; }
-  .tools { right: var(--gr); top: calc(10px + var(--brand-h, 92px) + 8px + 46px); bottom: auto; }
-  .scalebar { display: none; }
-  .dock { left: var(--gl); right: var(--gr); bottom: 16px; flex-wrap: wrap; gap: 8px 10px; padding: 8px 10px; }
-  .timeline { flex-basis: calc(100% - 50px); }
-  .dock-ctl { width: 100%; justify-content: space-between; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pill.live::before, #loading .bar i { animation: none; }
-}
+/* @include workspace.css */
+/* @include compare.css */
 </style>
 
 <div id="app">
@@ -309,31 +266,33 @@ button.lg-item:hover { background: var(--accent-soft); }
   <div id="labels"></div>
   <div id="tip" hidden></div>
 
-  <header class="ui card brand" id="brand">
-    <div class="eyebrow"><span>43.663°N · 79.396°W</span><span>St. George · Toronto</span></div>
-    <h1 data-i18n="title">U of T Digital Twin</h1>
-    <div class="sub">University of Toronto · St. George Campus</div>
-    <div class="brand-row">
-      <span class="clock" id="clock">--:--</span>
-      <span class="pill live" id="livePill">Live</span>
-      <span class="spacer"></span>
-      <button class="btn lang" id="langBtn" type="button" lang="zh-CN">中文</button>
-      <button class="btn only-narrow" id="overviewBtn" type="button" data-i18n="overview">Overview</button>
-      <button class="btn primary" id="tourBtn" type="button"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg><span>Campus tour</span></button>
+  <header class="ui brand" id="brand">
+    <div class="identity">
+      <svg class="tower" viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linejoin="round">
+        <path d="M2 39h40M5 36V21l9-4m16 0 9 4v15M14 36V6h3v3h3V6h4v3h3V6h3v30M14 13h16M18 36v-6q4-8 8 0v6M9 25v4m26-4v4M9 32v4m26-4v4"/>
+        <circle cx="22" cy="19" r="3.6" stroke="#9fd3fb"/>
+      </svg>
+      <div><h1 data-i18n="title">U of T Digital Twin</h1><div class="sub" data-i18n="location">St. George Campus · Toronto</div></div>
     </div>
-    <div class="credit" id="credit"></div>
+    <div class="search" id="search">
+      <div class="search-box">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="M10.6 10.6 14 14"/></svg>
+        <input id="q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" aria-controls="results" data-i18n-ph="searchPh" data-i18n-aria="searchAria">
+        <kbd>/</kbd>
+      </div>
+      <div class="card results" id="results" role="listbox" hidden></div>
+    </div>
+    <nav class="actions">
+      <button id="pathsBtn" type="button" data-icon="path" data-i18n-title="paths" data-i18n-aria="paths" aria-pressed="false"><span data-i18n="paths"></span></button>
+      <button id="compareBtn" type="button" data-icon="compare" data-i18n-title="compare" data-i18n-aria="compare" aria-pressed="false"><span data-i18n="compare"></span></button>
+      <button id="tourBtn" type="button" data-icon="play" aria-pressed="false"><span>Campus tour</span></button>
+      <button id="shareBtn" type="button" data-icon="link" data-i18n-title="share" data-i18n-aria="share"></button>
+      <button id="langBtn" type="button" lang="zh-CN">中文</button>
+    </nav>
   </header>
-
-  <div class="ui search" id="search">
-    <div class="card search-box">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="M10.6 10.6 14 14"/></svg>
-      <input id="q" type="search" placeholder="Search buildings, e.g. Robarts, Con Hall" autocomplete="off" aria-label="Search buildings" aria-controls="results" data-i18n-ph="searchPh" data-i18n-aria="searchAria">
-      <kbd>/</kbd>
-    </div>
-    <div class="card results" id="results" role="listbox" hidden></div>
-  </div>
-
+  <button class="card ui" id="overviewBtn" type="button" data-icon="panel" aria-controls="panel" data-i18n-aria="overview" data-i18n-title="overview"><span data-i18n="overview"></span></button>
   <aside class="ui card" id="panel" aria-label="Details" data-i18n-aria="details">
+    <button type="button" class="icon-btn" id="collapsePanel" data-icon="hide" data-i18n-title="hidePanel" data-i18n-aria="hidePanel"></button>
     <div class="panel-scroll" id="panelBody"></div>
     <div class="tourbar" id="tourbar" hidden>
       <span data-i18n="touring">Touring</span><span class="prog" id="tourProg">1 / 12</span><span class="spacer"></span>
@@ -351,23 +310,34 @@ button.lg-item:hover { background: var(--accent-soft); }
       <button type="button" data-mode="occ" aria-pressed="false" data-i18n="mOcc">People</button>
       <button type="button" data-mode="energy" aria-pressed="false" data-i18n="mEnergy">Energy</button>
     </div>
-    <div class="legend" id="legend"></div>
-    <div class="toggles">
+    <button id="layerBtn" class="icon-btn" data-icon="layers" type="button" aria-expanded="false" aria-controls="toggles" data-i18n-aria="options" data-i18n-title="options"></button>
+    <div class="card legend" id="legend"></div>
+    <div class="card toggles" id="toggles" hidden>
       <label><input type="checkbox" id="tgContext" checked><span data-i18n="tgContext">Surroundings</span></label>
       <label><input type="checkbox" id="tgTrees" checked><span data-i18n="tgTrees">Trees</span></label>
       <label><input type="checkbox" id="tgSubway" checked><span data-i18n="tgSubway">Transit</span></label>
       <label><input type="checkbox" id="tgLabels" checked><span data-i18n="tgLabels">Labels</span></label>
+      <div class="note" data-i18n="lgRealNote"></div>
     </div>
   </div>
 
-  <div class="ui tools">
+  <div class="ui tools" id="mapTools">
     <button class="card compass" id="compass" type="button" title="North up (reset view direction)" aria-label="North up (reset view direction)" data-i18n-title="north" data-i18n-aria="north">
       <svg viewBox="0 0 40 40" aria-hidden="true"><g id="needle"><path d="M20 5 25 20H15z" fill="#c8402f"/><path d="M20 35 15 20h10z" fill="currentColor" opacity=".45"/><text x="20" y="4.2" text-anchor="middle" font-size="6" font-family="IBM Plex Mono, monospace" fill="currentColor">N</text></g></svg>
     </button>
-    <div class="card scalebar" id="scalebar"><span id="scaleTxt">100 m</span><i id="scaleBar" style="width:80px"></i></div>
+    <div class="card stack">
+      <button id="homeBtn" type="button" data-icon="home" data-i18n-aria="home" data-i18n-title="home"></button>
+      <button id="topBtn" type="button" aria-pressed="false" data-icon="cube" data-i18n-aria="top" data-i18n-title="top"></button>
+      <button id="zoomIn" type="button" data-icon="plus" data-i18n-aria="zoomIn" data-i18n-title="zoomIn"></button>
+      <button id="zoomOut" type="button" data-icon="minus" data-i18n-aria="zoomOut" data-i18n-title="zoomOut"></button>
+    </div>
   </div>
-
+  <div id="foot" class="ui">
+    <div class="scalebar" id="scalebar"><span id="scaleTxt">100 m</span><i id="scaleBar" style="width:80px"></i></div>
+    <div class="credit" id="credit"></div>
+  </div>
   <div class="ui card dock" id="dock">
+    <div class="clock-block"><div id="clock"></div><span class="pill live" id="livePill"></span></div>
     <button class="play" id="play" type="button" aria-label="Play through the day"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" id="playIcon"><path d="M4 2.5v11l9-5.5z"/></svg></button>
     <div class="timeline">
       <div class="tl-top"><span class="tl-time" id="tlTime">--:--</span><span class="tl-sun" id="tlSun"></span></div>
@@ -375,6 +345,14 @@ button.lg-item:hover { background: var(--accent-soft); }
       <div class="hours"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>
     </div>
     <div class="dock-ctl">
+      <button class="btn" id="lightBtn" data-i18n-title="light" data-i18n-aria="light" data-icon="sun" aria-expanded="false" aria-controls="lightMenu" type="button"></button>
+      <div class="card" id="lightMenu" hidden>
+        <strong data-i18n="light"></strong>
+        <button type="button" data-sun="rise" data-i18n="sunrise"></button>
+        <button type="button" data-sun="noon" data-i18n="noon"></button>
+        <button type="button" data-sun="set" data-i18n="sunset"></button>
+        <button type="button" data-sun="night" data-i18n="night"></button>
+      </div>
       <input type="date" id="date" aria-label="Date" data-i18n-aria="date">
       <select id="speed" aria-label="Playback speed" data-i18n-aria="speed">
         <option value="300" data-i18n="sp5">5 min/s</option>
@@ -385,10 +363,18 @@ button.lg-item:hover { background: var(--accent-soft); }
     </div>
   </div>
 
+  <div id="status" role="status" class="ui" hidden></div>
+  <dialog id="shareDialog" class="card">
+    <form method="dialog">
+      <h2 data-i18n="share"></h2>
+      <input id="shareField" readonly data-i18n-aria="share">
+      <button class="btn" data-i18n="close"></button>
+    </form>
+  </dialog>
   <div id="loading"><div class="box"><div class="t">UTSG · Digital Twin</div><div class="m" id="loadMsg">Loading the 3D engine…</div><div class="bar"><i></i></div></div></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>__TWIN_ENGINE__</script>
 <script id="twin-data" type="application/json">__TWIN_DATA__</script>
 <script>
 (function () {
@@ -481,7 +467,7 @@ THREE.ColorManagement.legacyMode = false;
 const D = JSON.parse(document.getElementById('twin-data').textContent);
 const LAT = D.origin[0], LON = D.origin[1];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const narrow = () => innerWidth <= 760;
+const narrow = () => matchMedia('(max-width: 860px) and (orientation: portrait), (max-width: 680px)').matches;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -666,16 +652,18 @@ function sunDay(p) {
   const key = `${p.y}-${p.mo}-${p.d}`;
   if (sunDayCache[key]) return sunDayCache[key];
   const t0 = torToUTC(p.y, p.mo, p.d, 0, 0);
-  let rise = null, set = null, noonEl = -90, prev = sunPos(t0).el;
-  for (let m = 2; m <= 1440; m += 2) {
+  const end = torToUTC(p.y, p.mo, p.d + 1, 0, 0);
+  const localMinute = (t) => { const q = tor(t); return q.h * 60 + q.mi; };
+  let rise = null, set = null, noon = 720, noonEl = -90, prev = sunPos(t0).el;
+  for (let m = 1; t0 + m * 60000 < end; m++) {
     const el = sunPos(t0 + m * 60000).el;
     const lim = -0.833 * Math.PI / 180;
-    if (prev < lim && el >= lim && rise === null) rise = m;
-    if (prev >= lim && el < lim) set = m;
-    noonEl = Math.max(noonEl, el);
+    if (prev < lim && el >= lim && rise === null) rise = localMinute(t0 + m * 60000);
+    if (prev >= lim && el < lim) set = localMinute(t0 + m * 60000);
+    if (el > noonEl) { noonEl = el; noon = m; }
     prev = el;
   }
-  return (sunDayCache[key] = { rise, set, noonEl: noonEl * 180 / Math.PI });
+  return (sunDayCache[key] = { rise, set, noon: localMinute(t0 + noon * 60000), noonEl: noonEl * 180 / Math.PI });
 }
 const hm = (m) => m == null ? '—' : `${pad(Math.floor(m / 60))}:${pad(Math.round(m % 60))}`;
 
@@ -730,14 +718,13 @@ function occAt(m, p, hour) {
 function runSim(t) {
   const p = tor(t), hour = p.h + p.mi / 60;
   const T = outdoorT(p, hour);
-  const hvac = 1 + 0.018 * Math.max(0, 16 - T) + 0.025 * Math.max(0, T - 22);
   let ppl = 0, kw = 0;
   for (const i of campusIdx) {
     const m = meta[i];
     const o = occAt(m, p, hour);
     sim.occ[i] = o;
     sim.ppl[i] = Math.round(m.cap * o);
-    sim.kw[i] = m.gfa * m.eui / 1000 * (0.42 + 0.58 * o) * hvac;
+    sim.kw[i] = buildingLoadKW(m, o, T);
     sim.tin[i] = 21 + 1.7 * o + 0.4 * Math.sin(m.seed);
     sim.co2[i] = 430 + 640 * o * (0.85 + 0.3 * ((m.seed * 7) % 1));
     ppl += sim.ppl[i]; kw += sim.kw[i];
@@ -1028,7 +1015,7 @@ return class TwinControls {
   }
 
   _key(e) {
-    if (!this.enabled || e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable], dialog')) return;
     const step = this.dist * 0.25;
     const f = this.forward();
     const fx = f.x, fz = f.z, fl = Math.hypot(fx, fz) || 1;
@@ -1169,8 +1156,9 @@ return class TwinControls {
   }
 
   apply() {
-    // far away, keep looking down a little so the model never turns into a sliver on the horizon
-    const minP = this.minPitch + Math.max(0, 0.62 - this.minPitch) * smoothstep(this.maxDist * 0.43, this.maxDist, this.dist);
+    // The original 3.4 km framing limit sets the tilt ramp, even when a phone
+    // needs a wider view to fit a long route above its bottom sheet.
+    const minP = this.minPitch + Math.max(0, 0.62 - this.minPitch) * smoothstep(3400 * 0.43, 3400, this.dist);
     this.pitch = clamp(this.pitch, minP, this.maxPitch);
     // never let the camera dip under the ground
     const f = this.forward();
@@ -1192,7 +1180,14 @@ return class TwinControls {
 // ------------------------------------------------------------------ renderer & scene
 
 const canvas = $('#scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+} catch {
+  loadMsg.textContent = lang === 'zh' ? '无法启动 WebGL。请启用硬件加速或使用支持 WebGL 的浏览器。' : 'WebGL is unavailable. Enable hardware acceleration or open in a WebGL browser.';
+  $('#loading .bar').hidden = true;
+  return;
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, narrow() ? 1.5 : 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1225,7 +1220,7 @@ const controls = new TwinControls(camera, canvas, {
   cast: (o, d) => castRay(o, d),
   groundY: () => 0,
   bounds: { minX: B[0], maxX: B[2], minZ: -B[3], maxZ: -B[1] },
-  minDist: 35, maxDist: 3400, minPitch: THREE.MathUtils.degToRad(7),
+  minDist: 35, maxDist: 8400, minPitch: THREE.MathUtils.degToRad(7),
 });
 
 // ------------------------------------------------------------------ flat ground layers (painter's order, no depth)
@@ -1504,7 +1499,10 @@ function buildBuildings() {
     if (z0 > 0.5) cap(outer, holes, z0, true);
     ROOF = 1;
     cap(outer, holes, zw, false);
-    if (g.s && g.bx && zr > zw + 0.2) pitched(g, zw, zr);
+    if (g.s && g.bx && zr > zw + 0.2) {
+      if (g.s === 1) gableRoof(g, outer, holes, zw, zr);
+      else pitched(g, zw, zr);
+    }
     pieces[gi] = { c: C, v0, v1: C.pos.length / 3, m: g.m };
     metaPieces[g.m].push(gi);
   });
@@ -1513,34 +1511,6 @@ function buildBuildings() {
 const winUniforms = { uNight: { value: 0 }, uWin: { value: 1 }, uGlow: { value: 0 } };
 const buildingMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 buildingMat.extensions = { derivatives: true };
-buildingMat.onBeforeCompile = (sh) => {
-  Object.assign(sh.uniforms, winUniforms);
-  sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float occ;\nvarying float vOcc;\nvarying vec3 vWP;\nvarying vec3 vWN;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOcc = occ;\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWN = normal;');
-  sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uNight;\nuniform float uWin;\nuniform float uGlow;\nvarying float vOcc;\nvarying vec3 vWP;\nvarying vec3 vWN;')
-    .replace('#include <color_fragment>', `#include <color_fragment>
-      float winLit = 0.0;
-      if (uWin > 0.5 && abs(vWN.y) < 0.3 && vWP.y > 1.0) {
-        vec2 tg = normalize(vec2(-vWN.z, vWN.x) + 1e-5);
-        float al = dot(vWP.xz, tg) / 3.1;
-        float lv = (vWP.y - 0.6) / 3.6;
-        float fu = fwidth(al), fv = fwidth(lv);
-        float u = fract(al), v = fract(lv);
-        float wu = smoothstep(0.2 - fu, 0.2 + fu, u) * (1.0 - smoothstep(0.8 - fu, 0.8 + fu, u));
-        float wv = smoothstep(0.3 - fv, 0.3 + fv, v) * (1.0 - smoothstep(0.78 - fv, 0.78 + fv, v));
-        float win = wu * wv * (1.0 - smoothstep(0.22, 0.45, max(fu, fv)));
-        vec2 cell = vec2(floor(al), floor(lv));
-        float rnd = fract(sin(dot(cell + floor(vWP.xz * 0.013), vec2(12.9898, 78.233))) * 43758.5453);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.42 + vec3(0.035, 0.05, 0.075), win * 0.75);
-        winLit = win * step(rnd, 0.06 + vOcc * 0.85);
-      }`)
-    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += vec3(1.0, 0.74, 0.42) * winLit * uNight * 1.2;
-      totalEmissiveRadiance += diffuseColor.rgb * uGlow;`);
-};
-
 const campusGroup = new THREE.Group(), contextGroup = new THREE.Group();
 scene.add(campusGroup, contextGroup);
 const allMeshes = [], campusMeshes = [];
@@ -1748,10 +1718,9 @@ function buildPois() {
   const bronze = lam('#6b5436'), stone = lam('#b8b1a3'), white = lam('#f3f3f0');
   waterMat = lam('#7fb3d5');
   // [geometry, material, scales with the fountain radius]
+  const { standing, equestrian } = createMonumentParts(bx, stone, bronze);
   const PARTS = {
-    s: [[bx(1.9, 0.35, 1.9, 0.175), stone], [bx(1.5, 2.3, 1.5, 1.5), stone],
-        [new THREE.CylinderGeometry(0.32, 0.46, 2.3, 8).translate(0, 3.8, 0), bronze],
-        [new THREE.SphereGeometry(0.3, 10, 8).translate(0, 5.22, 0), bronze]],
+    s: standing, rider: equestrian,
     a: [[bx(1.3, 0.5, 1.3, 0.25), lam('#b4afa6')], [new THREE.IcosahedronGeometry(0.85, 0).translate(0, 1.4, 0), lam('#8f4d3a')]],
     m: [[bx(2.2, 0.4, 2.2, 0.2), lam('#a9a59c')], [bx(0.9, 3.2, 0.9, 2.0), lam('#bdb8ad')]],
     p: [[bx(0.12, 1.0, 0.12, 0.5), lam('#3d3d3b')], [bx(0.75, 0.55, 0.06, 1.15), lam('#2f4b7a')]],
@@ -1764,7 +1733,10 @@ function buildPois() {
   };
   const o = new THREE.Object3D();
   for (const [k, parts] of Object.entries(PARTS)) {
-    const list = pois.filter((p) => p.k === k);
+    const list = pois.filter((p) => {
+      const kind = p.k === 's' && /equestrian/i.test(p.n || '') ? 'rider' : p.k;
+      return kind === k;
+    });
     if (!list.length) continue;
     for (const [g, mat, radial] of parts) {
       const im = new THREE.InstancedMesh(g, mat, list.length);
@@ -1847,9 +1819,10 @@ function buildLabels() {
     if (!a || !m.n) return;
     const isLm = !!m.lm && lmIndex[m.n] === mi;
     if (!isLm && !m.cp) return;
-    const el = document.createElement('div');
+    const el = document.createElement('button');
+    el.type = 'button';
     el.className = 'lb bld' + (isLm ? '' : ' minor');
-    el.addEventListener('click', (e) => { e.stopPropagation(); select(mi, true); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); select(mi, true); });
     addLabel({ el, kind: 'bld', mi, isLm, pos: new THREE.Vector3(a.x, a.h + 2, a.z), pri: isLm ? 10 - (m.lm.rank || 9) : -2, maxD: isLm ? 2200 - (m.lm.rank || 9) * 120 : 520 });
   });
   for (const [name, x, y, am, major] of D.labels) {
@@ -1871,9 +1844,10 @@ function buildLabels() {
   }
   for (const P of pois) {
     if (!P.n) continue;
-    const el = document.createElement('div');
+    const el = document.createElement('button');
+    el.type = 'button';
     el.className = 'lb poi';
-    el.addEventListener('click', (e) => { e.stopPropagation(); selectPoi(P.i, true); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); stopTour(); selectPoi(P.i, true); });
     addLabel({ el, kind: 'poi', poi: P.i, flex: true, above: true, pos: new THREE.Vector3(P.x, POI_KIND[P.k].h * P.s + 0.4, P.z), pri: -7, maxD: 420 });
   }
   labelText();
@@ -1899,12 +1873,15 @@ function labelText() {
 const showLabels = { on: true };
 function updateLabels() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  const placed = [];
+  const placed = labelObstacles.slice();
+  projectComparison(placed);
+  preview?.project();
   const camD = camera.position.distanceTo(controls.target);
   const vis = [];
   for (const L of labels) {
     L.isSel = L.kind === 'bld' ? L.mi === state.sel : L.kind === 'poi' && L.poi === state.poi;
     let show = showLabels.on || L.isSel;
+    if (workspace === 'paths' && activeRoute && L.kind !== 'st') show = false;
     if ((L.kind === 'stn' || L.kind === 'tram') && !subwayGroup.visible) show = false;
     if (L.kind === 'bld' && !meta[L.mi].cp && !contextGroup.visible) show = false;
     const d = camera.position.distanceTo(L.pos);
@@ -1929,10 +1906,11 @@ function updateLabels() {
       rot = Math.atan2(y2 - L.sy, x2 - L.sx);
       if (rot > Math.PI / 2) rot -= Math.PI; if (rot < -Math.PI / 2) rot += Math.PI;
     }
-    const pad = L.kind === 'st' ? 2 : 4;
+    const pad = L.kind === 'st' ? 4 : (camD > 520 ? 12 : 6);
     const ex = Math.abs(Math.sin(rot)) * lw / 2;
     const r = [x - pad, y - pad - ex, x + lw + pad, y + lh + pad + ex];
-    const hit = !L.isSel && placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    const clipped = r[0] < 0 || r[1] < 0 || r[2] > w || r[3] > h;
+    const hit = !L.isSel && (clipped || placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]));
     if (hit) { if (L.shown) { L.el.style.display = 'none'; L.shown = false; } continue; }
     placed.push(r);
     if (!L.shown) { L.el.style.display = L.flex ? 'flex' : 'block'; L.shown = true; }
@@ -1944,7 +1922,7 @@ function updateLabels() {
   needle.setAttribute('transform', `rotate(${(az * 180 / Math.PI).toFixed(1)} 20 20)`);
   const mpp = 2 * camD * Math.tan(camera.fov * Math.PI / 360) / (camera.view ? camera.view.fullHeight : h);
   const target = mpp * 90;
-  const nice = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find((v) => v >= target * 0.7) || 2000;
+  const nice = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find((v) => v >= target * 0.7) || 2000;
   $('#scaleTxt').textContent = nice >= 1000 ? `${nice / 1000} km` : `${nice} m`;
   $('#scaleBar').style.width = `${Math.round(nice / mpp)}px`;
 }
@@ -2003,24 +1981,28 @@ function setHover(mi) {
   dirty = true;
 }
 function select(mi, fly) {
+  leaveWorkspace();
   const old = state.sel;
   state.sel = mi;
   state.poi = -1;
   paintMeta(old); paintMeta(mi); flushColors();
   setOutline(mi);
-  if (narrow()) panelEl.classList.toggle('collapsed', mi < 0);
+  if (narrow() || mi >= 0) panelEl.classList.toggle('collapsed', mi < 0);
+  panelBody.scrollTop = 0;
   renderPanel();
-  if (narrow()) layout();
+  layout();
   if (mi >= 0 && fly) focusMeta(mi);
   dirty = true;
 }
 // statues, public art, memorials and fountains are picked through their labels or the search
 function selectPoi(i, fly) {
+  leaveWorkspace();
+  panelBody.scrollTop = 0;
   if (state.sel >= 0) { const old = state.sel; state.sel = -1; paintMeta(old); flushColors(); setOutline(-1); }
   state.poi = i;
-  if (narrow()) panelEl.classList.toggle('collapsed', i < 0);
+  if (narrow() || i >= 0) panelEl.classList.toggle('collapsed', i < 0);
   renderPanel();
-  if (narrow()) layout();
+  layout();
   if (i >= 0 && fly) focusPoi(i);
   dirty = true;
 }
@@ -2041,8 +2023,9 @@ function focusMeta(mi) {
   const a = anchors[mi];
   if (!a) return;
   const size = Math.max(a.sx, a.sz);
-  const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-  const fit = Math.max(size, a.h) * 1.25 / (2 * Math.tan(Math.min(vf, hf) / 2));
+  const vf = camera.fov * Math.PI / 180;
+  const space = Math.max(100, Math.min(visibleMap.width, visibleMap.height));
+  const fit = Math.max(size, a.h) * 1.3 * canvas.clientHeight / (2 * Math.tan(vf / 2) * space);
   const dist = clamp(Math.max(size * 2.1 + a.h * 1.8, fit), 150, 1500);
   const target = new THREE.Vector3(a.x, a.h * 0.35, a.z);
   const cur = camera.position.clone().sub(controls.target);
@@ -2112,10 +2095,18 @@ function niceMax(v) {
   return 10 * e;
 }
 
-function renderPanel() {
-  if (state.poi >= 0) renderPoi(state.poi); else if (state.sel >= 0) renderBuilding(state.sel); else renderOverview();
+const collapseButton = $('#collapsePanel');
+function renderPanel(refresh = false) {
+  if (workspace === 'compare') renderComparison();
+  else if (workspace === 'paths') { if (!refresh) renderPaths(); }
+  else if (state.poi >= 0) renderPoi(state.poi);
+  else if (state.sel >= 0) renderBuilding(state.sel);
+  else renderOverview();
+  // Keep the control in the scrolling heading so it never covers chart data.
+  const title = panelBody.querySelector('.panel-head .grow');
+  if (title.nextElementSibling !== collapseButton) title.after(collapseButton);
 }
-const wikiUrl = (w) => w && w.includes(':') ? `https://${w.split(':')[0]}.wikipedia.org/wiki/${encodeURIComponent(w.slice(w.indexOf(':') + 1).replace(/ /g, '_'))}` : null;
+const wikiUrl = (w) => w && /^[a-zA-Z-]+:/.test(w) ? `https://${w.split(':')[0]}.wikipedia.org/wiki/${encodeURIComponent(w.slice(w.indexOf(':') + 1).replace(/ /g, '_'))}` : null;
 function renderPoi(i) {
   const P = pois[i], K = POI_KIND[P.k];
   const facts = [[tr('fType'), P.t ? `${K[lang]} · ${P.t.replace(/_/g, ' ')}` : K[lang], true]];
@@ -2233,10 +2224,11 @@ function renderBuilding(mi) {
       </div>
       <button class="icon-btn" type="button" id="closeSel" aria-label="${tr('close')}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
+    ${buildingActions(mi)}
     ${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
     <dl class="facts">${facts.map(([k, v, txt]) => `<div class="fact"><dt>${k}</dt><dd class="${txt ? 'txt' : ''}">${esc(v)}</dd></div>`).join('')}</dl>
     ${simHtml}
-    <div class="links"><a href="${osm}" target="_blank" rel="noopener">${tr('osm')}</a>${wiki ? `<a href="${wiki}" target="_blank" rel="noopener">${tr('wiki')}</a>` : ''}${m.web ? `<a href="${esc(m.web)}" target="_blank" rel="noopener">${tr('web')}</a>` : ''}</div>
+    <div class="links"><a href="${osm}" target="_blank" rel="noopener">${tr('osm')}</a>${wiki ? `<a href="${wiki}" target="_blank" rel="noopener">${tr('wiki')}</a>` : ''}${/^https?:\/\//i.test(m.web) ? `<a href="${esc(m.web)}" target="_blank" rel="noopener">${tr('web')}</a>` : ''}</div>
     <div class="links"><button class="btn" type="button" id="flyBtn">${tr('fly')}</button></div>`;
   $('#closeSel').addEventListener('click', () => { stopTour(); select(-1); });
   $('#flyBtn').addEventListener('click', () => focusMeta(mi));
@@ -2251,6 +2243,7 @@ function renderBuilding(mi) {
 const legendEl = $('#legend');
 function renderLegend() {
   const m = state.mode;
+  legendEl.hidden = m === 'real' || !$('#toggles').hidden;
   if (m === 'real') {
     legendEl.innerHTML = `<div class="lg-title"><span>${tr('lgReal')}</span></div><div class="note">${tr('lgRealNote')}</div>`;
   } else if (m === 'func') {
@@ -2266,6 +2259,7 @@ function renderLegend() {
 document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 function setMode(mode) {
   state.mode = mode;
+  closeMenus();
   document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === mode)));
   winUniforms.uWin.value = mode === 'real' ? 1 : 0;
   const tm = mode === 'real' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
@@ -2282,55 +2276,83 @@ function setMode(mode) {
 
 const qEl = $('#q'), resEl = $('#results');
 let searchIdx = [];
+const normalizeSearch = (s) => s.toLowerCase().normalize('NFD')
+  .replace(/[\u0300-\u036f'’·.]/g, '').replace(/[-\s]+/g, ' ').trim();
 function buildSearch() {
-  searchIdx = meta.filter((m) => m.n && anchors[m.i]).map((m) => ({ mi: m.i, text: [m.n, m.z || '', m.lm ? m.lm.al : '', m.a || ''].join(' ').toLowerCase(), rank: (m.lm ? 20 - (m.lm.rank || 9) : 0) + (m.cp ? 5 : 0) }));
+  searchIdx = meta.filter((m) => (m.n || m.a) && anchors[m.i]).map((m) => ({
+    mi: m.i, text: normalizeSearch([m.n, m.z, m.lm?.al, m.a, m.id].join(' ')),
+    rank: (m.lm ? 20 - (m.lm.rank || 9) : 0) + (m.cp ? 5 : 0),
+  }));
   for (const P of pois) {
-    if (P.n) searchIdx.push({ poi: P.i, text: [P.n, P.ar || '', POI_KIND[P.k].en, POI_KIND[P.k].zh].join(' ').toLowerCase(), rank: 3 });
+    if (P.n) searchIdx.push({
+      poi: P.i, text: normalizeSearch([P.n, P.ar, POI_KIND[P.k].en, POI_KIND[P.k].zh, P.id].join(' ')), rank: 3,
+    });
   }
 }
 let resSel = 0, resList = [];
 function runSearch() {
-  const q = qEl.value.trim().toLowerCase();
-  if (!q) { resEl.hidden = true; return; }
+  const q = normalizeSearch(qEl.value);
+  qEl.setAttribute("aria-expanded", String(!!q));
+  if (!q) { dismissSearch(); return; }
   const toks = q.split(/\s+/);
   resList = searchIdx.filter((s) => toks.every((t) => s.text.includes(t)))
-    .map((s) => ({ ...s, score: s.rank + (s.text.startsWith(toks[0]) ? 4 : 0) }))
+    .map((s) => ({ ...s, score: s.rank + (s.text.startsWith(q) ? 30 : (' ' + s.text + ' ').includes(' ' + q + ' ') ? 24 : 0) }))
     .sort((a, b) => b.score - a.score).slice(0, 8);
   resSel = 0;
   resEl.hidden = false;
   resEl.innerHTML = resList.length ? resList.map((r, k) => {
     if (r.poi != null) {
       const P = pois[r.poi], K = POI_KIND[P.k];
-      return `<button type="button" class="result" role="option" aria-selected="${k === 0}" data-k="${k}"><i class="sw" style="background:${K.c}"></i><span class="nm"><b>${esc(P.n)}</b><span>${esc(P.ar || '')}</span></span><span class="tag">${K[lang]}</span></button>`;
+      return `<button type="button" class="result" role="option" tabindex="-1" id="result-${k}" aria-selected="${k === 0}" data-k="${k}"><i class="sw" style="background:${K.c}"></i><span class="nm"><b>${esc(P.n)}</b><span>${esc(P.ar || '')}</span></span><span class="tag">${K[lang]}</span></button>`;
     }
     const m = meta[r.mi];
-    const sub = lang === 'zh' && m.z ? m.n : (m.a || '');
-    return `<button type="button" class="result" role="option" aria-selected="${k === 0}" data-k="${k}"><i class="sw" style="background:${catColor(m)}"></i><span class="nm"><b>${esc(dispName(m))}</b><span>${esc(sub)}</span></span><span class="tag">${catName(m)}</span></button>`;
+    const sub = !m.n ? btypeName(m.b) : lang === 'zh' && m.z ? m.n : (m.a || '');
+    return `<button type="button" class="result" role="option" tabindex="-1" id="result-${k}" aria-selected="${k === 0}" data-k="${k}"><i class="sw" style="background:${catColor(m)}"></i><span class="nm"><b>${esc(dispName(m) || m.a)}</b><span>${esc(sub)}</span></span><span class="tag">${catName(m)}</span></button>`;
   }).join('') : `<div class="note" style="padding:8px">${tr('noMatch')}</div>`;
+  if (resList.length) qEl.setAttribute('aria-activedescendant', 'result-0');
+  else qEl.removeAttribute('aria-activedescendant');
   resEl.querySelectorAll('.result').forEach((b) => b.addEventListener('click', () => pickResult(+b.dataset.k)));
 }
+function dismissSearch() {
+  resEl.hidden = true;
+  resList = [];
+  qEl.setAttribute('aria-expanded', 'false');
+  qEl.removeAttribute('aria-activedescendant');
+}
+qEl.addEventListener('focus', runSearch);
 function pickResult(k) {
   const r = resList[k];
   if (!r) return;
   stopTour();
   if (r.poi != null) selectPoi(r.poi, true); else select(r.mi, true);
-  resEl.hidden = true;
+  dismissSearch();
   qEl.blur();
 }
 qEl.addEventListener('input', runSearch);
 qEl.addEventListener('keydown', (e) => {
+  if (e.isComposing) return;
+  if (e.key === 'Tab') dismissSearch();
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     resSel = clamp(resSel + (e.key === 'ArrowDown' ? 1 : -1), 0, resList.length - 1);
     resEl.querySelectorAll('.result').forEach((b, k) => b.setAttribute('aria-selected', String(k === resSel)));
+    if (resList.length) {
+      qEl.setAttribute('aria-activedescendant', 'result-' + resSel);
+      $('#result-' + resSel).scrollIntoView({ block: 'nearest' });
+    }
   } else if (e.key === 'Enter') { pickResult(resSel); }
-  else if (e.key === 'Escape') { qEl.value = ''; resEl.hidden = true; qEl.blur(); }
+  else if (e.key === 'Escape') { e.stopPropagation(); qEl.value = ''; dismissSearch(); qEl.blur(); }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === '/' && document.activeElement !== qEl) { e.preventDefault(); qEl.focus(); }
-  if (e.key === 'Escape' && document.activeElement !== qEl && (state.sel >= 0 || state.poi >= 0)) { stopTour(); select(-1); }
+  if (e.key === '/' && !e.target.closest('input,select,textarea,dialog')) { e.preventDefault(); qEl.focus(); qEl.select(); }
+  if (e.key === 'Escape' && !$('#shareDialog').open) {
+    if (closeMenus()) return;
+    if (workspace) closeComparison();
+    else if (state.sel >= 0 || state.poi >= 0 || tour) { stopTour(); select(-1); }
+    else if (narrow()) hidePanel();
+  }
 });
-document.addEventListener('pointerdown', (e) => { if (!$('#search').contains(e.target)) resEl.hidden = true; });
+document.addEventListener('pointerdown', (e) => { if (!$('#search').contains(e.target)) dismissSearch(); });
 
 // ------------------------------------------------------------------ tour
 
@@ -2343,8 +2365,25 @@ function showTourStop() {
   clearTimeout(tour.timer);
   tour.timer = setTimeout(() => { if (tour) { tour.i = (tour.i + 1) % TOUR.length; showTourStop(); } }, 7500);
 }
-function startTour() { tour = { i: 0 }; $('#tourbar').hidden = false; $('#tourBtn span').textContent = tr('endTour'); showTourStop(); }
-function stopTour() { if (!tour) return; clearTimeout(tour.timer); tour = null; $('#tourbar').hidden = true; $('#tourBtn span').textContent = tr('tour'); }
+function updateTourButton() {
+  const button = $('#tourBtn');
+  const text = tr(tour ? 'endTour' : 'tour');
+  button.querySelector('span').textContent = button.title = text;
+  button.setAttribute('aria-label', text);
+  button.setAttribute('aria-pressed', String(!!tour));
+  $('#tourbar').hidden = !tour;
+}
+function startTour() {
+  tour = { i: 0 };
+  updateTourButton();
+  showTourStop();
+}
+function stopTour() {
+  if (!tour) return;
+  clearTimeout(tour.timer);
+  tour = null;
+  updateTourButton();
+}
 $('#tourBtn').addEventListener('click', () => tour ? stopTour() : startTour());
 $('#tourStop').addEventListener('click', stopTour);
 $('#tourNext').addEventListener('click', () => { tour.i = (tour.i + 1) % TOUR.length; showTourStop(); });
@@ -2360,17 +2399,20 @@ function setTime(t, force) {
   const mins = p.h * 60 + p.mi;
   sliderEl.value = mins;
   $('#tlTime').textContent = hm(mins);
-  $('#clock').textContent = `${hm(mins)}:${pad(p.s)} ${p.tz} · ${fmtDateShort(p)}`;
+  sliderEl.setAttribute('aria-valuetext', hm(mins) + ' ' + p.tz);
+  $('#clock').textContent = p.tz;
+  $('#clock').title = fmtDateLong(p);
   const ds = `${p.y}-${pad(p.mo)}-${pad(p.d)}`;
   if (dateEl.value !== ds) dateEl.value = ds;
   const sd = sunDay(p);
+  for (const b of document.querySelectorAll('[data-sun]')) b.dataset.at = hm(sd[b.dataset.sun] ?? 1320);
   $('#tlSun').textContent = tr('sunRiseSet', hm(sd.rise), hm(sd.set));
   const r = (sd.rise || 0) / 14.4, s = (sd.set || 1440) / 14.4;
   $('#band').style.background = `linear-gradient(90deg, #26324a 0%, #26324a ${(r - 3).toFixed(1)}%, #e7a35f ${r.toFixed(1)}%, #f3d27a ${(r + 6).toFixed(1)}%, #f3d27a ${(s - 6).toFixed(1)}%, #e7a35f ${s.toFixed(1)}%, #26324a ${(s + 3).toFixed(1)}%, #26324a 100%)`;
   applySun();
   updateTrees(p);
   updateFountains(p);
-  const key = `${ds}-${Math.floor(mins / 5)}`;
+  const key = `${ds}-${mins}-${p.tz}`;
   if (force || key !== lastSimKey) {
     lastSimKey = key;
     runSim(t);
@@ -2379,8 +2421,8 @@ function setTime(t, force) {
     const now = performance.now();
     // at most one panel render per 400 ms, but always render the last change (a trailing render)
     clearTimeout(panelTimer);
-    if (force || now - lastPanelAt > 400) { lastPanelAt = now; renderPanel(); }
-    else panelTimer = setTimeout(() => { lastPanelAt = performance.now(); renderPanel(); }, 400 - (now - lastPanelAt));
+    if (force || now - lastPanelAt > 400) { lastPanelAt = now; renderPanel(true); }
+    else panelTimer = setTimeout(() => { lastPanelAt = performance.now(); renderPanel(true); }, 400 - (now - lastPanelAt));
   }
   dirty = true;
 }
@@ -2406,8 +2448,10 @@ sliderEl.addEventListener('input', () => {
 dateEl.addEventListener('change', () => {
   if (!dateEl.value) return;
   const [y, mo, d] = dateEl.value.split('-').map(Number);
+  if (y < 100 || y > 9999) { setTime(state.t); return; }
   const p = tor(state.t);
   setLive(false);
+  setPlaying(false);
   setTime(torToUTC(y, mo, d, p.h, p.mi), true);
 });
 $('#play').addEventListener('click', () => setPlaying(!state.playing));
@@ -2424,22 +2468,20 @@ $('#compass').addEventListener('click', () => {
   const hd = Math.hypot(d.x, d.z);
   flyTo(controls.target.clone(), controls.target.clone().add(new THREE.Vector3(0, d.y, hd)), 700);
 });
-$('#overviewBtn').addEventListener('click', () => {
-  if (state.sel >= 0 || state.poi >= 0) { select(-1); panelEl.classList.remove('collapsed'); }
-  else panelEl.classList.toggle('collapsed');
-  layout();
-});
-
 // ------------------------------------------------------------------ pointer interaction
 
 let down = null, hoverQueued = false, lastMove = null;
-canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; if (tour) stopTour(); });
+canvas.addEventListener('pointerdown', (e) => {
+  down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+  if (tour) stopTour();
+});
+canvas.addEventListener('pointercancel', () => { down = null; });
 canvas.addEventListener('pointerup', (e) => {
   if (!down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   if (moved < 6 && performance.now() - down.t < 600 && e.button === 0) {
     const mi = pick(e.clientX, e.clientY);
-    select(mi, false);
+    if (mi >= 0 || !workspace) select(mi, false);
   }
   down = null;
 });
@@ -2452,6 +2494,7 @@ canvas.addEventListener('pointermove', (e) => {
     setTimeout(() => {
       hoverQueued = false;
       const ev = lastMove;
+      if (!ev || down) return;
       const mi = pick(ev.clientX, ev.clientY);
       setHover(mi);
       if (mi >= 0) {
@@ -2465,7 +2508,7 @@ canvas.addEventListener('pointermove', (e) => {
     }, 50);
   }
 });
-canvas.addEventListener('pointerleave', () => { setHover(-1); tipEl.hidden = true; });
+canvas.addEventListener('pointerleave', () => { lastMove = null; setHover(-1); tipEl.hidden = true; });
 const tipEl = $('#tip');
 controls.on('change', () => { dirty = true; });
 // building labels take pointer events (they are clickable), so pass their wheel notches to the zoom
@@ -2474,27 +2517,12 @@ labelsEl.addEventListener('wheel', (e) => controls._wheel(e), { passive: false }
 // ------------------------------------------------------------------ layout & render loop
 
 let dirty = true;
+let labelObstacles = [];
 function layout() {
   const app = $('#app');
   const w = app.clientWidth, h = app.clientHeight;
   renderer.setSize(w, h, false);
-  document.documentElement.style.setProperty('--brand-h', `${$('#brand').offsetHeight}px`);
-  document.documentElement.style.setProperty('--dock-h', `${$('#dock').offsetHeight}px`);
-  // keep the focus point centred in the part of the scene the panels leave open
-  app.classList.toggle('sheet-open', narrow() && !panelEl.classList.contains('collapsed'));
-  if (narrow()) {
-    const ar = app.getBoundingClientRect();
-    const top = $('#search').getBoundingClientRect().bottom - ar.top;
-    const below = panelEl.classList.contains('collapsed') ? $('#layers') : panelEl;
-    const bottom = below.getBoundingClientRect().top - ar.top;
-    const off = Math.max(0, h - (top + bottom));
-    camera.aspect = w / (h + off);
-    camera.setViewOffset(w, h + off, 0, off, w, h);
-  } else {
-    const pw = panelEl.offsetWidth + 16;
-    camera.aspect = (w + pw) / h;
-    camera.setViewOffset(w + pw, h, pw, 0, w, h);
-  }
+  updateViewport(app, w, h);
   camera.updateProjectionMatrix();
   labels.forEach((L) => { L.wh = null; });
   dirty = true;
@@ -2509,6 +2537,7 @@ function frame(now) {
   lastT = now;
   if (window.twin) window.twin.frames++;
   if (controls.update(dt)) dirty = true;
+  preview?.update(dt);
   if (state.playing) {
     setTime(state.t + dt * 1000 * +speedEl.value);
   } else if (state.live && now - lastClock > 1000) {
@@ -2521,6 +2550,7 @@ function frame(now) {
   updateStreetFade(camera.position.distanceTo(controls.target));
   renderer.render(scene, camera);
   updateLabels();
+  $('#topBtn').setAttribute('aria-pressed', String(controls.pitch > 1.48));
 }
 
 // ------------------------------------------------------------------ language switching
@@ -2538,7 +2568,7 @@ function applyLang() {
   lb.setAttribute('lang', tr('langCode'));
   lb.setAttribute('aria-label', tr('langAria'));
   lb.title = tr('langAria');
-  $('#tourBtn span').textContent = tr(tour ? 'endTour' : 'tour');
+  updateTourButton();
   setLive(state.live);
   setPlaying(state.playing);
 }
@@ -2554,6 +2584,12 @@ function setLang(l) {
 }
 $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh'));
 
+/* @include paths.js */
+/* @include compare.js */
+/* @include workspace.js */
+/* @include scene-detail.js */
+/* @include monuments.js */
+
 // ------------------------------------------------------------------ boot
 
 function snapshot() {
@@ -2568,6 +2604,7 @@ function start(saved) {
     computeAnchors();
     buildSearch();
     buildTrees();
+    installSceneDetail();
     buildPois();
     buildLabels();
     applyLang();
@@ -2575,7 +2612,7 @@ function start(saved) {
     if (saved.live === false) setLive(false);
     setMode(saved.mode || 'real');
     renderLegend();
-    if (narrow() && !(saved.sel >= 0)) panelEl.classList.add('collapsed');
+    if ((narrow() || innerWidth <= 760) && !(saved.sel >= 0)) panelEl.classList.add('collapsed');
     layout();
     // King's College Circle, viewed from the south-west
     const home = new THREE.Vector3(20, 0, 170);
@@ -2592,6 +2629,8 @@ function start(saved) {
       street: () => ({ fading: fadeLayers.length, visible: fadeLayers.filter((f) => f.mesh.visible).length, pois: pois.length, tramStops: (D.tramStops || []).length }),
     };
     if (saved.sel >= 0) select(saved.sel, false); else renderPanel();
+    restoreView();
+    layout();
     const ld = $('#loading');
     ld.style.opacity = '0';
     setTimeout(() => ld.remove(), 600);

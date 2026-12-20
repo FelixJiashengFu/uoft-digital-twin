@@ -11,7 +11,13 @@ const [src, data, out] = [
   process.argv[4] || join(ROOT, 'dist', 'uoft-twin.html'),
 ];
 const read = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
-const html = read(src);
+// Bundle the pinned renderer and its licence so both HTML files work without a CDN.
+const three = join(ROOT, 'node_modules', 'three');
+const engine = '/*\n' + read(join(three, 'LICENSE')) + '*/\n'
+  + read(join(three, 'build', 'three.min.js')).replace(/<\/script/gi, '<\\/script');
+const html = read(src)
+  .replace(/\/\* @include ([a-z-]+\.(?:js|css)) \*\//g, (_, file) => read(join(dirname(src), file)))
+  .replace('__TWIN_ENGINE__', () => engine);
 // "</" inside the JSON would end the inline <script> element early
 const payload = read(data).replaceAll('</', '<\\/');
 if (!html.includes('__TWIN_DATA__')) throw new Error(`${src} has no __TWIN_DATA__ placeholder`);
@@ -25,7 +31,7 @@ const standalone = out.replace('uoft-twin.html', 'index.html');
 if (standalone !== out) {
   const skel = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
     + '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-    + '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
+    + '<style>:root{box-sizing:border-box}'
     + 'body{margin:0}[hidden]{display:none!important}</style>\n</head>\n<body>\n';
   writeFileSync(standalone, skel + page + '\n</body>\n</html>\n');
   console.log(standalone);

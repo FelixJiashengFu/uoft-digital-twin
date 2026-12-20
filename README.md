@@ -1,87 +1,96 @@
-# 多伦多大学数字孪生 · UofT St. George Digital Twin
+# U of T Digital Twin · 多伦多大学数字孪生
 
-A browser-based 3D model of the University of Toronto St. George campus and its
-surroundings, built from OpenStreetMap data and rendered with Three.js. One HTML file,
-no install, no account.
+Explore the St. George campus in 3D. Follow a path from the subway, compare two buildings over a Toronto day, or move the sun to see where the shadows fall.
 
-**Live:** https://felixjiashengfu.github.io/uoft-digital-twin/
+**[Open the map](https://felixjiashengfu.github.io/uoft-digital-twin/) · [中文地图](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh) · [Download the offline HTML](https://github.com/FelixJiashengFu/uoft-digital-twin/raw/refs/heads/main/dist/index.html)**
 
-![The St. George campus on a July afternoon, with building labels and the simulated campus overview](docs/overview.jpg)
+[![October afternoon at King’s College Circle, with the simulation panel and Toronto time controls](docs/overview.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?at=2026-10-06T20:00:00Z)
 
-## What it does
+**309** campus buildings · **3,578** footprint and building-part records · **1,802** mapped trees · **92** street objects · **7** subway stations
 
-- **Real geometry**: 3,578 building footprints (including 1,310 detailed 3D parts),
-  heights, roof shapes (gabled, hipped, pyramidal, dome), facade colours, roads,
-  green space, 1,802 mapped trees, TTC Line 1/2 and stations. OSM snapshot of 7 December 2026.
-- **Street detail** (new in v1.1): zoom in to see double yellow centre lines and dashed lane
-  lines on the main roads, ladder and line crosswalks, painted bike lanes and cycle tracks,
-  the 505 / 506 / 510 streetcar tracks with their stops, and 92 statues, public artworks,
-  monuments, plaques, ghost bikes and fountains. Fountains hold water from mid-May to
-  mid-October and are shown drained in winter.
-- **Real sun**: sun position computed for Toronto at any date and time, with
-  shadows, sky colour, sunrise/sunset, and lit windows at night.
-- **Seasonal trees**: foliage colour follows the chosen date (autumn colours in October).
-- **Data layers**: realistic, building function, height, and two *simulated* layers
-  (occupancy, energy) driven by a schedule model per building type.
-- **Inspect & search**: click any building for its OSM attributes (height, floors, year,
-  material, architect and heritage status where mapped), landmark notes and simulated live
-  readings; click a statue or artwork label for its artist, year and material where mapped. Search covers
-  buildings and street objects, in English or Chinese. Guided campus tour.
-- **Smooth zoom**: every wheel notch, pinch or `+`/`-` key press eases out over about
-  0.3 s (frame-rate independent) and zooms about the exact point under the cursor;
-  dragging keeps the grabbed point under the pointer. `tools/qa.mjs` measures one notch
-  frame by frame: 95% of it is done after 0.33 s, no frame carries more than 14% of it,
-  and the point under the cursor does not move (0.00 px).
-- **English / 中文**: the page always opens in English, whatever the browser language;
-  the button next to the clock switches the whole interface to Chinese, and `?lang=zh`
-  opens it in Chinese.
+## Try a saved view
 
-| Street level: College Street at University Avenue | A statue with its details panel |
+| [Robarts Library to Convocation Hall](https://felixjiashengfu.github.io/uoft-digital-twin/?tool=paths&a=w7991747&b=w330718925&at=2026-10-06T20:00:00Z) | [化学实验楼与 Robarts 图书馆对比](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&tool=compare&a=w1466900017&b=w7991747&at=2026-10-06T20:00:00Z) |
 | --- | --- |
-| ![Crosswalks, lane markings, bike lanes and streetcar tracks at College Street and University Avenue](docs/street.jpg) | ![The Equestrian Statue of Edward VII in Queen's Park, selected](docs/statue.jpg) |
+| ![Path through campus with A and B markers and a north-up plan](docs/paths.jpg) | ![Two simulated occupancy and electric load curves in Chinese](docs/compare.jpg) |
+| Choose **Paths**, swap the endpoints, then press **Preview** or drag the distance slider. The moving dot follows the same path in both views. | Choose **Compare** and pick any two campus buildings. Drag either chart to change the time. Export the day's half-hour samples with **Export day as CSV**. |
 
-The occupancy, energy, indoor temperature and CO₂ values are simulated, not
-sensor readings. Outdoor temperature uses Toronto climate normals. Lane markings and
-bike lanes are drawn from OSM road tags (`lanes`, `oneway`, `cycleway:*`) on a fixed road
-width per road class, so they show the layout of a street rather than surveyed paint.
-Statues and monuments use simple stand-in shapes at their mapped positions.
+### 中文快速上手
 
-## Layout
+- [从圣乔治地铁站到 Robarts 图书馆](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&tool=paths&a=station-St.+George&b=w7991747&at=2026-10-06T20:00:00Z) · 点「预览」或拖动距离滑块。手机上点「查看完整步道」可收起面板，点右侧面板图标可重新打开。支持[手机界面预览](docs/mobile.jpg)。
+- [查看化学实验楼](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&place=w1466900017&at=2026-10-06T20:00:00Z) · 也可以按 `/` 搜索「化学」「会议厅」或英文名。选中建筑后可从这里出发，或加入双楼对比。
+- [秋日黄昏](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&at=2026-10-06T23:10:00Z&panel=hide&show=1110&view=20,0,170,847,0.59,0.55) · 点太阳图标跳转到日出、太阳正午、日落或夜景。点顶部链接图标可复制当前视角、图层、时间和所选地点。
+- 离线使用请下载 `dist/index.html` 并用支持 WebGL 的浏览器打开。首屏默认英文，语言切换不会写入浏览器存储。
+- **数据范围** · 地图采用 2026 年 12 月 7 日的 OpenStreetMap 快照。步道长度不含建筑中心到路径的偏移，门禁、施工和无障碍通行条件未经核验。人流、用电和室内环境来自模拟，不能当作学校实测数据。
 
-```
-tools/fetch_osm.sh   download raw Overpass extracts into data/osm/ (retries; OVERPASS_API picks a mirror)
-tools/process.py     project, clean and classify into data/campus.json
-tools/build.mjs      inline the dataset into the viewer → dist/
-tools/qa.mjs         automated browser checks (headless Chrome): language default, zoom
-                     smoothness, pan/rotate/pinch, fly-to, street detail; writes qa/report.json and screenshots
-tools/shots.mjs      renders the README screenshots in docs/
-src/index.html       viewer source (data placeholder: __TWIN_DATA__)
-dist/index.html      standalone page — open directly in a browser
-dist/uoft-twin.html  same page without a document skeleton (for publishing)
-.github/workflows/   deploys dist/ to GitHub Pages on every push to main
-```
+## Explore the model
 
-## Rebuild
+[![Blue hour over the St. George campus with illuminated windows and roads](docs/night.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?at=2026-10-06T23:10:00Z&panel=hide&show=1110&view=20,0,170,847,0.59,0.55)
 
-Processing the raw OSM data needs Python 3; building and checking the page run under
-Deno (or Node 20+).
+- **Architecture and landscape** · Footprints, detailed building parts, roof forms, materials and heights come from the map where available. Gable slopes follow the building outline and leave mapped courtyards open. Window bays, masonry, roof seams, street lighting and tree canopies are procedural. Foliage changes with the date.
+- **Sun and time** · Solar position and shadows follow the chosen date and Toronto local time. The sun button jumps to sunrise, solar noon, sunset or 22:00. Play a day at 5, 30 or 60 simulated minutes per second. **Now** returns to the current Toronto clock.
+- **Five layers** · Realistic, Function, Height, People and Energy. Pick a category in Function to isolate it. The layer button switches surrounding buildings, trees, transit and labels on or off.
+- **Search and tour** · Look up buildings, addresses, landmarks and named artworks. Select a building for mapped attributes and any available historical notes. **Campus tour** visits 12 stops with previous, next and end controls.
+- **Share** · The link icon saves a fixed time, camera, language, layer, toggles, panel and selected places in the URL. From an offline copy it generates a link to the public Pages site. No server stores a session.
 
-```sh
-./tools/fetch_osm.sh                      # download raw OSM data (not stored in git)
-python3 -I tools/process.py data/osm data/campus.json
-deno run -A tools/build.mjs               # → dist/uoft-twin.html, dist/index.html
-deno install                              # playwright-core, for the checks
-deno run -A --unsafe-proto tools/qa.mjs   # 23 checks in headless Chrome; add a URL to check the live site
-```
+| [College Street at University Avenue](https://felixjiashengfu.github.io/uoft-digital-twin/?at=2026-07-15T20:30:00Z&view=428,0,345,95,0.35,0.92&panel=hide) | [Public art in Queen’s Park](https://felixjiashengfu.github.io/uoft-digital-twin/?place=w469550708&view=266.1,5.35,-162.8,43,0.6055,0.26&at=2026-10-06T17:05:00Z) |
+| --- | --- |
+| ![Crosswalks, bike lanes and streetcar tracks](docs/street.jpg) | ![Mapped equestrian monument with its details panel](docs/statue.jpg) |
+
+Zoom in for lane markings, bike lanes, crosswalks and 505, 506 and 510 streetcar tracks and stops. Road paint uses OSM tags and assumed road widths. Statues, plaques, memorials, ghost bikes and fountains use schematic shapes. The model fills fountains from May 15 through October 14.
+
+## How to read the estimates
+
+**Paths** uses A* on the embedded path layer. Endpoints snap to nearby segments up to 65 m from a building or station centre. The search penalizes longer gaps. The reported distance counts only the connected path. The panel lists both excluded gaps. Walking time assumes 75 m/min, rounded up. The preview runs at an accelerated speed. Step and cycleway segments may be included. Missing paths can cause detours, and access rules, entrances, accessibility and closures are unverified. Use this for exploration only.
+
+**People and Energy** use building type, estimated floor area, a weekday or weekend schedule, term dates and an outdoor temperature profile derived from monthly climate normals. Occupancy, electric load, indoor temperature and CO₂ are simulated. The time indicator refers to the clock. There is no sensor or live transit feed.
+
+**Comparison CSV** records the OSM snapshot, building ID, area, Toronto date, local time, zone and UTC timestamp for each interval. The daily energy estimate sums each half-hour's starting load in kW multiplied by 0.5 hours. A Toronto day has 46, 48 or 50 intervals depending on daylight saving time. Peak figures use these same samples.
 
 ## Controls
 
-Drag to pan · right-drag to rotate and tilt (or Ctrl-drag) · scroll, pinch, middle-drag or
-double-click to zoom (Shift + double-click zooms out) · two fingers: pinch to zoom, twist to
-rotate, move up or down together to tilt · arrow keys pan, `+` / `-` zoom, `Q` / `E` turn ·
-`/` focuses search · `Esc` clears the selection.
+| Action | Pointer or touch | Keyboard |
+| --- | --- | --- |
+| Pan | Drag | Arrow keys |
+| Rotate and tilt | Right-drag, Ctrl-drag or two-finger twist and vertical motion | Q / E or Shift + arrows |
+| Zoom | Wheel, pinch, middle-drag, double-click or Shift + double-click | + / − |
+| Search and select | Select a result or building label | / then arrows and Enter |
+| Close | Panel close button | Esc |
 
-Map data © OpenStreetMap contributors, available under the
-[Open Database License](https://opendatacommons.org/licenses/odbl/). The derived
-dataset in `data/campus.json` (and embedded in `dist/`) is likewise available under the ODbL.
-Unofficial project, not affiliated with the University of Toronto.
+Wheel zoom eases about the point under the cursor. Use the compass for north up, the cube for an overhead view and the home button for King’s College Circle.
+
+## Build and verify
+
+The standalone viewer needs only a WebGL browser. It includes the renderer, its licence and the data. No CDN, account, local server or font download is required.
+
+With Node 20+ and npm, run these commands from the repository root.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm test
+npm run qa
+npm run shots
+```
+
+`npm test` checks roof coverage, network connectivity, the simulation, Toronto clock changes and the standalone files. GitHub Pages deploys on pushes to `main` after the model and build checks pass and the committed distribution matches a fresh build.
+
+`npm run qa` uses an installed Chrome in an isolated profile. Set `CHROME` to a browser executable if needed. The first suite measures pointer, wheel, pinch and camera behavior. The second loads the HTML offline and checks the new workflows, CSV downloads, view links and responsive controls. Browser screenshots and the camera report go to `qa/`. To check a deployment, pass its URL to `node tools/qa.mjs` and `node tools/workspace-test.mjs` separately.
+
+Deno users can run `deno install --node-modules-dir=auto`, then `deno run -A tools/build.mjs`. Use `deno run -A --unsafe-proto tools/qa.mjs` and `deno run -A --unsafe-proto tools/workspace-test.mjs` for browser checks.
+
+### Source and data
+
+| Path | Purpose |
+| --- | --- |
+| `src/index.html` | Main template, scene, camera, time model and bilingual UI |
+| `src/scene-detail.js`, `src/monuments.js` | Procedural details, roof geometry and street objects |
+| `src/workspace.*`, `src/paths.js`, `src/compare.*` | Map controls, URL state, paths and comparison |
+| `data/campus.json` | Projected and classified OSM snapshot |
+| `tools/build.mjs` | Inline source modules, Three.js and data |
+| `dist/index.html`, `dist/uoft-twin.html` | Standalone page and embeddable fragment |
+| `tools/shots.mjs` | Reproduce the screenshots in `docs/` |
+
+The checked-in data is sufficient for normal builds. To refresh it, run `sh tools/fetch_osm.sh` followed by `python3 -I tools/process.py data/osm data/campus.json`, then rebuild and retest. The download script accepts an `OVERPASS_API` mirror. Recheck the example links, counts and screenshot dates when replacing the dataset.
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived dataset and its embedded copies are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/). The [Three.js](https://github.com/mrdoob/three.js) MIT licence is included in each build. This is an unofficial project, unaffiliated with the University of Toronto.
