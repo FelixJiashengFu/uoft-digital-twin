@@ -23,7 +23,7 @@ try {
   const click = (css) => el(css).click({timeout: 4000});
   const visible = (css) => el(css).isVisible();
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text() + ' ' + m.location().url); });
   page.on('requestfailed', (r) => errors.push(r.url()));
   page.on('response', (r) => { if (r.status() >= 400) errors.push(r.url()); });
   const load = async (query) => {

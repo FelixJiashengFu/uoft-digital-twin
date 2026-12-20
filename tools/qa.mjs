@@ -39,8 +39,7 @@ const browser = await launchChrome();
 async function open(url, ctxOpts) {
   const ctx = await browser.newContext(ctxOpts);
   const page = await ctx.newPage();
-  // the browser's own /favicon.ico probe is not the page's error (the page declares no icon)
-  page.on('console', (m) => { if (m.type() === 'error' && !/\/favicon\.ico$/.test(m.location().url || '')) report.errors.push(`${m.text()} ${m.location().url || ''}`.trim()); });
+  page.on('console', (m) => { if (m.type() === 'error') report.errors.push(`${m.text()} ${m.location().url || ''}`.trim()); });
   page.on('pageerror', (e) => report.errors.push(String(e)));
   page.on('response', (r) => { if (r.status() >= 400) report.failed.push(`${r.status()} ${r.url()}`); });
   await page.goto(url, { waitUntil: 'load' });

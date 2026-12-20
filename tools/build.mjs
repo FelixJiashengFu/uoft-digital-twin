@@ -31,8 +31,12 @@ const standalone = out.replace('uoft-twin.html', 'index.html');
 if (standalone !== out) {
   const skel = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
     + '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-    + '<style>:root{box-sizing:border-box}'
-    + 'body{margin:0}[hidden]{display:none!important}</style>\n</head>\n<body>\n';
-  writeFileSync(standalone, skel + page + '\n</body>\n</html>\n');
+    + '<style>body{margin:0}</style>\n';
+  // The fragment starts with metadata and CSS. Chromium only discovers the
+  // inline icon in <head>, otherwise it asks the host for /favicon.ico.
+  const bodyStart = page.indexOf('<div id="app">');
+  if (bodyStart < 0) throw new Error('Missing app container in template');
+  const document = skel + page.slice(0, bodyStart) + '</head>\n<body>\n' + page.slice(bodyStart);
+  writeFileSync(standalone, document + '\n</body>\n</html>\n');
   console.log(standalone);
 }
