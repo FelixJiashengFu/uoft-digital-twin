@@ -385,6 +385,10 @@ const campusWalk = (() => {
       return;
     }
     clearInput();
+    // A confirmation from the previous activity must not cover the next
+    // sheet's classroom buttons on a phone.
+    clearTimeout(noticeTimer);
+    hide('wNotice');
     show(id);
     if (id === 'wPassportSheet') drawPassport();
     if (id === 'wSeats') drawSeats();

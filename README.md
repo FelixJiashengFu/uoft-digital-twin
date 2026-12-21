@@ -119,11 +119,20 @@ Deno users can run `deno install --node-modules-dir=auto`, then `deno run -A too
 
 ### Blender sources and local multiplayer
 
+**[Open the combined classroom scene](assets/Campus-in-class.blend)** in Blender 5.2. Select **01** for the group portrait or **02** for the tutorial. The six-second timeline contains the cast animations and, in the tutorial, a rotating model of benzene. Press **Space** to play and **Numpad 0** to use the camera. Both scenes include editable rigs and need no linked libraries.
+
+**[下载一体化课堂工程](assets/Campus-in-class.blend)**。在 Blender 右上角切换场景，01 是五人合影，02 是苯分子课堂。空格播放动画，小键盘 0 进入相机视角。需要修改姿势时，在大纲视图里显示对应人物的 Pose 骨架。
+
+| Class portrait · 五人合影 | Tutorial · 苯分子课堂 |
+| --- | --- |
+| ![Blender render of four students and their guide](docs/class-portrait.jpg) | ![Blender render of a virtual lecture with a rotating molecular model](docs/class-tutorial.jpg) |
+
 Open [Campus-Cast.blend](assets/Campus-Cast.blend) in Blender 5.2 to edit the cast. Unhide a character’s rig to edit poses. The [game GLB](data/students.glb) has five weighted meshes sharing a 17-bone skeleton with Idle, Walk, Run, Wave, Sit, Cheer and Clap actions. The browser clones the skeleton per player. [LM-162.blend](assets/LM-162.blend) contains the editable teaching theatre. Its linked seat meshes are instanced in the browser. Regenerate the models and portraits only if you intend to replace the existing game assets.
 
 ```sh
 blender -b --factory-startup --python tools/avatars.py -- qa --render
 blender -b --factory-startup --python tools/theatre.py -- qa --render
+blender -b --factory-startup --python tools/classroom-studio.py -- qa
 npm run build
 ```
 
@@ -143,6 +152,7 @@ In `multiplayer/`, run `npm run check`, `npm test -- --run` and `npm run build` 
 | `src/architecture.js`, `src/atmosphere.js`, `src/park.js`, `src/streetcar.js` | Facade details, interiors, weather, street furniture and animated streetcars |
 | `src/lecture.js`, `src/chalk.js`, `src/social*.js` | Classroom activities and shared drawing |
 | `tools/theatre.py`, `assets/LM-162.blend` | Lecture theatre source and stage geometry |
+| `tools/classroom-studio.py`, `assets/Campus-in-class.blend` | Assemble the two saved Blender scenes using the cast and theatre files in `assets/` |
 | `tools/avatars.py`, `assets/Campus-Cast.blend` | Blender modelling, rigs and animation sources |
 | `multiplayer/` | Cloudflare room relay and runtime tests |
 | `data/campus.json` | Projected and classified OSM snapshot |

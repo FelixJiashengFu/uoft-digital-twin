@@ -166,6 +166,14 @@ try {
     (await all()).every((s) => s.stamps.includes(goal) && !s.rally),
     'verified group stamp and saved postcard',
   );
+  await b.click('#wRadar');
+  await b.waitForSelector('#wLevels small:visible');
+  const friendsOnFloor = await b.locator('#wLevels small:visible').innerText();
+  check(
+    friendsOnFloor === String(count - 1) && (await b.locator('#wNotice').isHidden()),
+    'floor map counts companions and dismisses the previous notice',
+  );
+  await b.keyboard.press('Escape');
   if (args.includes('--reconnect')) {
     await b.context().setOffline(true);
     await a.waitForFunction((n) => window.twin.walk().peers.length === n, count - 2);
