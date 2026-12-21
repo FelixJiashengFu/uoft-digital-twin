@@ -1,5 +1,6 @@
 // User-facing map tools. OSM ids keep shared selections stable across data rebuilds.
 const extraStrings = {
+  walk: ['Walk together', '一起走'], walkTo: ['Walk here with a guide', '让向导带我去这里'],
   location: ['St. George Campus · Toronto', '圣乔治校区 · 多伦多'],
   searchPh: ['Find a building or artwork', '搜索建筑或艺术品'],
   searchAria: ['Search buildings and art', '搜索建筑和艺术品'],
@@ -30,6 +31,7 @@ STR.en.credit = (d) => `${osmCredit} contributors · ODbL · ${esc(d)}<span clas
 STR.zh.credit = (d) => `${osmCredit} 贡献者 · ODbL · ${esc(d)}<span class="extra"> · 非官方 · 模拟读数</span>`;
 
 const icons = {
+  walk: 'M11 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4 13l2-5 5-1 4 5 4 1M11 7l-1 7-5 7m5-7 5 2 2 6M18 5h5m-2.5-2.5v5',
   path: 'M5 9a3 3 0 1 0 0-6 3 3 0 1 0 0 6Zm14 12a3 3 0 1 0 0-6 3 3 0 1 0 0 6ZM8 6h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7',
   compare: 'M3 20h18M5 16V9h5v7M14 16V4h5v12',
   play: 'M4 3l16 9-16 9z',
@@ -196,7 +198,8 @@ function openWorkspace(name, first, second, fit = true) {
 }
 function buildingActions(mi) {
   if (!meta[mi].cp || !anchors[mi]) return '';
-  return `<div class="action-row"><button class="btn primary" data-action="paths" type="button">${icon('path')}${tr('pathFrom')}</button><button class="btn" data-action="compare" type="button">${icon('compare')}${tr('compare')}</button></div>`;
+  return `<div class="action-row"><button class="btn primary" data-action="paths" type="button">${icon('path')}${tr('pathFrom')}</button><button class="btn" data-action="compare" type="button">${icon('compare')}${tr('compare')}</button></div>
+    <div class="action-row"><button class="btn walk-here" type="button" data-walk-to="${mi}">${icon('walk')}${tr('walkTo')}</button></div>`;
 }
 function openTool(name) {
   if (workspace === name) {
@@ -216,6 +219,8 @@ function openTool(name) {
 }
 for (const name of ['paths', 'compare']) $('#' + name + 'Btn').addEventListener('click', () => openTool(name));
 panelBody.addEventListener('click', (e) => {
+  const walk = e.target.closest('[data-walk-to]');
+  if (walk) { campusWalk.enter(+walk.dataset.walkTo); return; }
   const action = e.target.closest('[data-action]');
   if (action) openTool(action.dataset.action);
 });

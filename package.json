@@ -5,13 +5,14 @@
   "description": "Build and browser-check tools for the U of T St. George digital twin (run with Deno or Node)",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/roof-test.mjs && node tools/paths-test.mjs && node tools/compare-test.mjs && node tools/build-test.mjs",
-    "qa": "node tools/qa.mjs && node tools/workspace-test.mjs",
+    "test": "node tools/roof-test.mjs && node tools/paths-test.mjs && node tools/compare-test.mjs && node tools/build-test.mjs && node tools/walk-world-test.mjs",
+    "qa": "node tools/qa.mjs && node tools/workspace-test.mjs && node tools/walk-test.mjs",
+    "qa:live": "node tools/walk-test.mjs --live",
     "shots": "node tools/shots.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.49.1",
     "three": "0.147.0"
   },
-  "version": "2.0.0"
+  "version": "2.1.0"
 }

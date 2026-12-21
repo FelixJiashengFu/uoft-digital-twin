@@ -1,7 +1,7 @@
 <title>U of T Digital Twin</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#102d4e">
-<meta name="description" content="Explore the University of Toronto St. George campus in 3D with a daylight timeline, footpath previews and simulated building comparisons.">
+<meta name="description" content="Walk the University of Toronto St. George campus in 3D. Meet friends, chat, follow a guide to class, and explore the map, daylight and building simulations.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23102d4e' width='32' height='32' rx='6'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M5 26h22M7 24V13h5m8 0h5v11M12 24V7h8v17m-4-13v5'/%3E%3C/svg%3E">
 <style>
 * { box-sizing: border-box; }
@@ -258,6 +258,7 @@ button.lg-item:hover { background: var(--accent-soft); }
 
 /* @include workspace.css */
 /* @include compare.css */
+/* @include walk.css */
 </style>
 
 <div id="app">
@@ -283,6 +284,7 @@ button.lg-item:hover { background: var(--accent-soft); }
       <div class="card results" id="results" role="listbox" hidden></div>
     </div>
     <nav class="actions">
+      <button id="walkBtn" type="button" data-icon="walk" data-i18n-title="walk" data-i18n-aria="walk" aria-pressed="false"><span data-i18n="walk"></span></button>
       <button id="pathsBtn" type="button" data-icon="path" data-i18n-title="paths" data-i18n-aria="paths" aria-pressed="false"><span data-i18n="paths"></span></button>
       <button id="compareBtn" type="button" data-icon="compare" data-i18n-title="compare" data-i18n-aria="compare" aria-pressed="false"><span data-i18n="compare"></span></button>
       <button id="tourBtn" type="button" data-icon="play" aria-pressed="false"><span>Campus tour</span></button>
@@ -371,6 +373,7 @@ button.lg-item:hover { background: var(--accent-soft); }
       <button class="btn" data-i18n="close"></button>
     </form>
   </dialog>
+  <section id="walk" hidden></section>
   <div id="loading"><div class="box"><div class="t">UTSG · Digital Twin</div><div class="m" id="loadMsg">Loading the 3D engine…</div><div class="bar"><i></i></div></div></div>
 </div>
 
@@ -2278,9 +2281,30 @@ const qEl = $('#q'), resEl = $('#results');
 let searchIdx = [];
 const normalizeSearch = (s) => s.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f'’·.]/g, '').replace(/[-\s]+/g, ' ').trim();
+// Stable OSM references for course-location shortcuts. A classroom suffix
+// can disambiguate a building, never an indoor route or a verified entrance.
+const roomBuildings = {
+  LM:'w1466900017', BA:'w141691917', SS:'w7948423', UC:'w8032167', CH:'w330718925',
+  MP:'w1428103037', MY:'w403302492', ES:'r2152', SF:'w13403180', GB:'r76177',
+  RL:'w7991747', HH:'r1989', KX:'r2032', SM:'r14756874', MS:'w23433615',
+  VC:'w204323029', TC:'r2687', SI:'w10336055', EX:'w23436928', FI:'w23432948',
+};
+const roomCodes = Object.fromEntries(Object.entries(roomBuildings).map(([k,v])=>[v,k]));
+const campusAliases = {
+  w1466900017:'化学楼 化学大楼 chemistry building lash miller', w1428103037:'物理楼 physics building',
+  w141691917:'计算机楼 computer science bahen', w330718925:'毕业礼堂 大礼堂 conhall',
+  w23436928:'考试中心 exam centre', w7991747:'大图书馆 主图书馆 robarts',
+  r14756874:'科学图书馆 gerstein', w23433615:'医学院 medsci msb',
+};
+function destinationQuery(text) {
+  const value=normalizeSearch(text).replace(/^(?:请)?(?:带我|领我|陪我|我想|导航)?(?:去|到|前往)\s*|^(?:please )?(?:take me to|walk me to|guide me to|go to|directions to) (?:the )?/,'')
+    .replace(/[!?.？。！]+$/,'').trim();
+  const code=value.match(/^([a-z]{2})\s*(?:[a-z]?\d{1,5}[a-z]?)?$/i);
+  return (code && roomBuildings[code[1].toUpperCase()]) || value;
+}
 function buildSearch() {
   searchIdx = meta.filter((m) => (m.n || m.a) && anchors[m.i]).map((m) => ({
-    mi: m.i, text: normalizeSearch([m.n, m.z, m.lm?.al, m.a, m.id].join(' ')),
+    mi: m.i, text: normalizeSearch([m.n, m.z, m.lm?.al, m.a, m.id,roomCodes[m.id],campusAliases[m.id]].join(' ')),
     rank: (m.lm ? 20 - (m.lm.rank || 9) : 0) + (m.cp ? 5 : 0),
   }));
   for (const P of pois) {
@@ -2291,7 +2315,7 @@ function buildSearch() {
 }
 let resSel = 0, resList = [];
 function runSearch() {
-  const q = normalizeSearch(qEl.value);
+  const q = destinationQuery(qEl.value);
   qEl.setAttribute("aria-expanded", String(!!q));
   if (!q) { dismissSearch(); return; }
   const toks = q.split(/\s+/);
@@ -2344,6 +2368,7 @@ qEl.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') { e.stopPropagation(); qEl.value = ''; dismissSearch(); qEl.blur(); }
 });
 document.addEventListener('keydown', (e) => {
+  if (campusWalk.active) return;
   if (e.key === '/' && !e.target.closest('input,select,textarea,dialog')) { e.preventDefault(); qEl.focus(); qEl.select(); }
   if (e.key === 'Escape' && !$('#shareDialog').open) {
     if (closeMenus()) return;
@@ -2472,11 +2497,13 @@ $('#compass').addEventListener('click', () => {
 
 let down = null, hoverQueued = false, lastMove = null;
 canvas.addEventListener('pointerdown', (e) => {
+  if (campusWalk.active) return;
   down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
   if (tour) stopTour();
 });
 canvas.addEventListener('pointercancel', () => { down = null; });
 canvas.addEventListener('pointerup', (e) => {
+  if (campusWalk.active) return;
   if (!down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   if (moved < 6 && performance.now() - down.t < 600 && e.button === 0) {
@@ -2486,6 +2513,7 @@ canvas.addEventListener('pointerup', (e) => {
   down = null;
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (campusWalk.active) return;
   if (e.pointerType !== 'mouse') return;
   lastMove = e;
   if (down && e.buttons) { tipEl.hidden = true; return; }
@@ -2494,7 +2522,7 @@ canvas.addEventListener('pointermove', (e) => {
     setTimeout(() => {
       hoverQueued = false;
       const ev = lastMove;
-      if (!ev || down) return;
+      if (!ev || down || campusWalk.active) return;
       const mi = pick(ev.clientX, ev.clientY);
       setHover(mi);
       if (mi >= 0) {
@@ -2522,7 +2550,8 @@ function layout() {
   const app = $('#app');
   const w = app.clientWidth, h = app.clientHeight;
   renderer.setSize(w, h, false);
-  updateViewport(app, w, h);
+  if (campusWalk.active) campusWalk.resize(w,h);
+  else updateViewport(app, w, h);
   camera.updateProjectionMatrix();
   labels.forEach((L) => { L.wh = null; });
   dirty = true;
@@ -2536,6 +2565,10 @@ function frame(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   if (window.twin) window.twin.frames++;
+  if (campusWalk.active) {
+    campusWalk.frame(dt,now);
+    return;
+  }
   if (controls.update(dt)) dirty = true;
   preview?.update(dt);
   if (state.playing) {
@@ -2589,6 +2622,14 @@ $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh
 /* @include workspace.js */
 /* @include scene-detail.js */
 /* @include monuments.js */
+/* @include walk-world.js */
+/* @include walk-actors.js */
+/* @include walk-room.js */
+/* @include walk-detail.js */
+/* @include walk-scene.js */
+/* @include walk-ui.js */
+/* @include walk-atlas.js */
+/* @include walk.js */
 
 // ------------------------------------------------------------------ boot
 
@@ -2626,11 +2667,13 @@ function start(saved) {
     // handle for debugging from the console and for the automated browser checks in tools/qa.mjs
     window.twin = {
       controls, camera, castRay, frames: 0,
+      walk: () => campusWalk.report(),
       street: () => ({ fading: fadeLayers.length, visible: fadeLayers.filter((f) => f.mesh.visible).length, pois: pois.length, tramStops: (D.tramStops || []).length }),
     };
     if (saved.sel >= 0) select(saved.sel, false); else renderPanel();
     restoreView();
     layout();
+    campusWalk.restore();
     const ld = $('#loading');
     ld.style.opacity = '0';
     setTimeout(() => ld.remove(), 600);

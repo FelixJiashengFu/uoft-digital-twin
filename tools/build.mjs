@@ -14,10 +14,15 @@ const read = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 // Bundle the pinned renderer and its licence so both HTML files work without a CDN.
 const three = join(ROOT, 'node_modules', 'three');
 const engine = '/*\n' + read(join(three, 'LICENSE')) + '*/\n'
-  + read(join(three, 'build', 'three.min.js')).replace(/<\/script/gi, '<\\/script');
+  + ['build/three.min.js', 'examples/js/loaders/GLTFLoader.js', 'examples/js/utils/SkeletonUtils.js']
+    .map(path => read(join(three, path)).replace(/<\/script/gi, '<\\/script')).join('\n');
+const asset = file => readFileSync(join(ROOT,'data',file)).toString('base64');
+const portraits = ['Kai','Mina','Jules','Robin','Guide'].map(name=>'data:image/png;base64,'+asset(name+'.png'));
 const html = read(src)
   .replace(/\/\* @include ([a-z-]+\.(?:js|css)) \*\//g, (_, file) => read(join(dirname(src), file)))
-  .replace('__TWIN_ENGINE__', () => engine);
+  .replace('__TWIN_ENGINE__', () => engine)
+  .replace('__CAMPUS_CAST__', () => asset('students.glb'))
+  .replace('__CAMPUS_PORTRAITS__', () => JSON.stringify(portraits));
 // "</" inside the JSON would end the inline <script> element early
 const payload = read(data).replaceAll('</', '<\\/');
 if (!html.includes('__TWIN_DATA__')) throw new Error(`${src} has no __TWIN_DATA__ placeholder`);

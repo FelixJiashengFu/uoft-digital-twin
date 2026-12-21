@@ -232,8 +232,8 @@ function installSceneDetail() {
     lights.visible = lights.material.opacity > 0.005;
     // Haze softens distant context without obscuring the model when zoomed out.
     const distance = camera.position.distanceTo(controls.target);
-    scene.fog.near = Math.max(390, distance * 0.76);
-    scene.fog.far = 1700 + distance * 1.5;
+    scene.fog.near = campusWalk.active ? 54 : Math.max(390, distance * 0.76);
+    scene.fog.far = campusWalk.active ? 340 : 1700 + distance * 1.5;
   };
 
   if (!crowns) return;

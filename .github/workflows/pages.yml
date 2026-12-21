@@ -30,8 +30,24 @@ jobs:
       - run: npm test
       - name: Check that the published files match the source
         run: git diff --exit-code -- dist
+  rooms:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: multiplayer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test -- --run
+      - run: npm run build
   deploy:
-    needs: verify
+    needs: [verify, rooms]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
