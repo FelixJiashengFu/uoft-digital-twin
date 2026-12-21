@@ -98,6 +98,16 @@
 #walk #wSkins [aria-pressed=true] span { outline:3px solid #108773; border-color:var(--paper); }
 #walk #wSkins [aria-pressed=true] strong { color:var(--green); }
 .w-field { display:grid; gap:6px; font-size:13px; font-weight:700; }
+#wFields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.32fr); gap:12px; }
+#walk #wFields .w-field { min-width:0; grid-template-columns:minmax(0,1fr); }
+#walk #wStart { width:100%; min-width:0; padding:0 8px; height:44px; color:var(--blue); background:#fff;
+  pointer-events:auto; border:1px solid #c5d1dc; border-radius:10px; font:550 14px var(--f-body); text-overflow:ellipsis; }
+#walk #wStart:focus-visible { outline:3px solid #409adb; }
+@media (max-height:740px),(max-width:690px) {
+ #walk #wFields { gap:8px; }
+ #walk #wFields .w-field { gap:3px; font-size:12px; }
+ #walk #wFields :is(select,input) { height:38px; }
+}
 #wChoice { display:flex; background:#e8eef2; border-radius:11px; margin:18px 0 11px; padding:4px; gap:1px; }
 #walk #wChoice button { flex:1; color:#4f6274; padding:0 3px; font-size:12px; min-height:34px; border-radius:8px; }
 #walk #wChoice [aria-pressed=true] { color:#0c594d; background:white; box-shadow:0 1px 5px #1627341e; }

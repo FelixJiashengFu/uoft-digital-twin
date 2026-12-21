@@ -1,0 +1,65 @@
+#walk #wScope,#walk #wLevels,#walk #wFloorActions { display:flex; align-items:center; gap:5px; }
+#walk #wScope,#walk #wLevels { background:#e9eff1; padding:3px; border-radius:10px; }
+#walk [data-scope],#walk #wLevels button { flex:1; min-height:32px; font-size:13px; padding:4px 8px; }
+#walk #wScope button[aria-pressed=true],#walk #wLevels button[aria-pressed=true] {
+  color:#0b574c; background:white; box-shadow:0 2px 4px #1231471c;
+}
+#walk #wResults .w-class-result { padding:12px 8px; gap:10px; }
+#walk #wResults .w-class-result img { width:32px; height:32px; border-radius:9px; background:#ffe6a6; }
+#walk #wResults .w-class-result b { color:#105751; }
+#walk #wResults .w-class-result span { color:#096557; background:#e1f4eb; padding:4px 6px; border-radius:7px; font-size:11px; }
+#walk #wResults .w-class-result span.legacy { background:#f8edd4; color:#754710; }
+#walk #wResults .w-no-room { color:#784915; padding:12px 6px; line-height:1.46; font-size:13px; }
+#walk #wFloorSheet { width:min(460px,calc(100% - var(--left) - var(--right))); height:min(740px,calc(100% - var(--top) - var(--bottom) - 68px)); max-height:none; }
+#wFloorPlan { width:100%; min-height:144px; height:260px; flex:1 1 250px; border-radius:12px; cursor:pointer; pointer-events:auto; touch-action:manipulation; }
+#wFloorRooms { display:flex; flex-wrap:wrap; gap:6px; }
+#walk #wFloorRooms button { background:#e1f4eb; color:#125f58; min-height:36px; font-size:13px; padding-inline:11px; }
+#walk #wFloorRooms button:hover { background:#bfe5d9; }
+#walk #wFloorActions button { flex:1; padding:5px 8px; font-size:13px; border:1px solid var(--rule); }
+#wIndoorTag {
+ position:absolute; top:calc(var(--top) + clamp(118px,12vw,164px) + 9px); left:var(--left);
+ background:var(--deep); color:white; max-width:230px; padding:9px 13px; border-radius:13px;
+ box-shadow:var(--glow); font-weight:600;
+}
+#wIndoorTag b,#wIndoorTag span { display:block; }
+#wIndoorTag span { font-size:11px; color:#ffe1a3; margin-top:3px; }
+#wDoorPrompt { position:absolute; bottom:calc(var(--bottom) + 72px); left:50%; transform:translateX(-50%); width:max-content; max-width:93%; }
+#walk #wDoorAction { background:#104e49; color:white; box-shadow:var(--glow); border:1px solid #cff2e7aa; min-height:48px; border-radius:13px; padding:8px 17px; }
+#walk #wDoorAction:hover { background:#0e645a; }
+#wDoorAction svg { width:17px; }
+#walk:has(.w-sheet:not([hidden])) #wDoorPrompt { display:none; }
+#walk:has(#wDoorPrompt:not([hidden])) #wNotice { bottom:calc(var(--bottom) + 135px); }
+#walk #wDestination { min-width:255px; }
+#wTransition { position:absolute; inset:0; background:#132a3b; opacity:0; z-index:30; pointer-events:none; }
+#wTransition.crossing { animation:enterDoor .45s ease-out; }
+@keyframes enterDoor {from{opacity:.92}to{opacity:0}}
+@media (prefers-reduced-motion:reduce) { #wTransition.crossing { animation:none; } }
+@media (max-width:760px),(pointer:coarse) {
+  #wDoorPrompt { bottom:calc(var(--bottom) + 125px); }
+  #walk:has(#wDoorPrompt:not([hidden])) #wNotice { bottom:calc(var(--bottom) + 182px); }
+  #wDoorAction kbd { display:none; }
+  #walk #wDestination { min-width:0; }
+}
+@media(max-width:760px) {
+  #wIndoorTag { max-width:185px; top:calc(var(--top) + 104px); padding:7px 10px; font-size:12px; }
+  #wIndoorTag span { font-size:10px; }
+}
+@media(max-width:680px) {
+  #wIndoorTag { top:calc(var(--top) + 109px); }
+  #walk #wDestination { gap:6px; font-size:12px; }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #walk #wFloorSheet { height:calc(100% - 2 * var(--pad)); }
+  #wIndoorTag { top:calc(var(--top) + 83px); }
+  #wDoorPrompt { bottom:var(--bottom); max-width:36%; }
+  #walk #wDoorAction { min-height:40px; padding:6px 9px; font-size:12px; }
+}
+
+.model-rooms p { font-size:12px; color:var(--ink-2); line-height:1.42; margin:0 0 7px; }
+.model-rooms div { display:flex; flex-wrap:wrap; gap:5px; }
+.model-rooms button { border:1px solid #cbe3db; background:#e3f2ed; color:#125b51; border-radius:7px;
+  min-height:32px; padding:4px 9px; font:650 12px var(--f-body); }
+.model-rooms button:hover { background:#bce6d9; }
+
+#walk #wLevels small { background:#922d61; color:white; border-radius:20px; min-width:18px;
+  padding:2px 5px; line-height:1.3; text-align:center; font:650 11px var(--f-body); }

@@ -4,8 +4,8 @@ const walkRoomPattern = /^(PLAZA|[A-HJ-NP-Z2-9]{10})$/;
 const walkPublicURL = 'https://felixjiashengfu.github.io/uoft-digital-twin/';
 const walkLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const walkServer = walkLocal
-  ? 'ws://127.0.0.1:8787/v1/walk'
-  : 'wss://uoft-campus-walk.molastria.workers.dev/v1/walk';
+  ? 'ws://127.0.0.1:8787/v2/walk'
+  : 'wss://uoft-campus-walk.molastria.workers.dev/v2/walk';
 function newWalkRoom() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => alphabet[n % 32]).join('');
@@ -18,6 +18,7 @@ function walkInvite(code) {
 }
 function roomPose(p) {
   return {
+    space: zoneOf(p),
     x: +p.x.toFixed(3),
     z: +p.z.toFixed(3),
     speed: +p.speed.toFixed(2),
@@ -26,6 +27,16 @@ function roomPose(p) {
 }
 function openWalkRoom(code, profile, receive, status) {
   if (!walkRoomPattern.test(code)) throw new Error('Invalid room');
+  const session = crypto.randomUUID();
+  const pending = new Map();
+  let sequence = 0,
+    rtt = 0;
+  function delayed() {
+    if (!online || !pending.size) return false;
+    const elapsed = performance.now() - pending.values().next().value;
+    if (elapsed > 9200 && ws?.readyState === WebSocket.OPEN) ws.close(4011, 'Reconnect');
+    return elapsed > 1050;
+  }
   let ws,
     stopped = false,
     online = false,
@@ -43,12 +54,13 @@ function openWalkRoom(code, profile, receive, status) {
     return true;
   }
   function move(p, now, force = false, guide = null) {
-    if (!online || (!force && now - last < 105)) return;
+    if (!online || (!force && (now - last < 105 || pending.size >= 6))) return;
     const pose = roomPose(p);
     if (guide) pose.guide = roomPose(guide);
     const key = JSON.stringify(pose);
-    if ((force || key !== old) && send({ type: 'move', ...pose })) {
+    if ((force || key !== old) && send({ type: 'move', seq: ++sequence, ...pose })) {
       old = key;
+      pending.set(sequence, performance.now());
     }
     last = now;
   }
@@ -58,12 +70,14 @@ function openWalkRoom(code, profile, receive, status) {
     clearInterval(heartbeat);
     online = false;
     old = null;
+    pending.clear();
+    rtt = 0;
   }
   function connect() {
     if (stopped || suspended) return;
     clear();
     status(tries ? 'retry' : 'connecting');
-    const link = new WebSocket(walkServer, ['campus-v1', 'room-' + code]);
+    const link = new WebSocket(walkServer, ['campus-v2', 'room-' + code, 'member-' + session]);
     ws = link;
     const expired = () => link !== ws || stopped;
     timeout = setTimeout(() => {
@@ -86,6 +100,16 @@ function openWalkRoom(code, profile, receive, status) {
       try {
         packet = JSON.parse(e.data);
       } catch {
+        return;
+      }
+      if (packet.type === 'ack') {
+        const t = pending.get(packet.seq);
+        if (t !== undefined) {
+          const sample = Math.max(0, performance.now() - t);
+          rtt = rtt ? 0.8 * rtt + 0.2 * sample : sample;
+          pending.delete(packet.seq);
+        }
+        if (packet.skip) old = null;
         return;
       }
       if (packet.type === 'full') {
@@ -172,6 +196,10 @@ function openWalkRoom(code, profile, receive, status) {
     send,
     close,
     retry,
+    delayed,
+    get latency() {
+      return Math.round(rtt);
+    },
     get online() {
       return online;
     },

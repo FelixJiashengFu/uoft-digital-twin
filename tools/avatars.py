@@ -1,7 +1,7 @@
 """Make the campus cast in Blender. Run from the repository root:
 blender -b --factory-startup --python tools/avatars.py -- [studio-dir] [--render]
 
-One shared humanoid armature, five interchangeable weighted meshes, four
+One shared humanoid armature, five interchangeable weighted meshes, seven
 in-place actions. The game uses the embedded GLB. The editable studio copy
 has one instance of the rig per student, arranged for an optional cast photo.
 """
@@ -655,7 +655,8 @@ def pose(bone, angles, frame, offset=None):
     pb = rig.pose.bones[bone]
     rest = pb.bone.matrix_local.to_3x3()
     pb.rotation_mode = "QUATERNION"
-    q = (rest.inverted() @ Euler(angles, "XYZ").to_matrix() @ rest).to_quaternion()
+    rotation = angles.to_matrix() if hasattr(angles, "to_matrix") else Euler(angles, "XYZ").to_matrix()
+    q = (rest.inverted() @ rotation @ rest).to_quaternion()
     if frame > 1 and pb.rotation_quaternion.dot(q) < 0:
         q.negate()
     pb.rotation_quaternion = q
@@ -677,6 +678,8 @@ def action(name, count):
         wave = sin(pi * t) ** 0.65 if name == "Wave" else 0.0
         sway = (0.039 if moving else 0.014) * sin(a)
         height = (0.778 + 0.074 * sin(a + 0.62) ** 2 if run else 0.811 + 0.041 * sin(a) ** 2) if moving else 0.8655
+        if name == "Sit":
+            height = 0.557
         pose("Pelvis", (0, sway * 0.35, sway * 0.82), frame, (sway * 0.49, 0, height - 0.864))
         pose("Spine", (0.129 if run else 0.027 + 0.012 * sin(a), -sway * 0.72, -sway * 1.5), frame)
         pose("Chest", (0.01 * cos(a), 0.018 * sin(a), -0.08 * cos(a) if moving else 0.04 * sin(a)), frame)
@@ -712,12 +715,33 @@ def action(name, count):
                 swing = (0.65 if run else 0.398) * cos(phase * 2 * pi)
             else:
                 hip, knee, ankle, swing = -0.048, 0.096, -0.048, 0.025 * sin(a) * s
+            if name == "Sit":
+                hip, knee, ankle, swing = -1.354, 1.37, -0.016, 0
             pose("Thigh" + side, (hip, -sway * 0.45, 0), frame)
             pose("Shin" + side, (knee, 0, 0), frame)
             pose("Foot" + side, (ankle, 0, -0.045 * s), frame)
             up = (swing + (0.38 if run else 0.092), -0.012 * s, 0)
             fore = (-1.12 if run else -0.225, 0, 0)
             hand = (0, 0, 0)
+            if name == "Sit":
+                up = (-0.43 - 0.018 * cos(a), 0.068 * s, 0)
+                fore = (-1.13, 0.17 * s, 0)
+                hand = (0.088, 0.023 * s, 0)
+            if name == "Cheer":
+                up = (-0.28, -s * (2.073 + 0.14 * cos(a * 2)), s * 0.13)
+                fore = (-0.44, -s * (0.659 + 0.18 * cos(a * 2)), 0)
+                hand = (0.14, 0.21 * s * sin(a * 3), 0)
+            if name == "Clap":
+                spread = 0.121 * (0.5 + 0.5 * cos(a * 4))
+                up = Vector((s * 0.063, 0.003, -0.267)).rotation_difference(
+                    Vector((s * (0.031 + spread * 0.38), -0.165, -0.216))
+                )
+                fore = Vector((s * 0.008, -0.032, -0.228)).rotation_difference(
+                    up.inverted() @ Vector((s * (-0.142 + spread * 0.45), -0.151, 0.094))
+                )
+                hand = Vector((s * 0.003, -0.011, -0.123)).rotation_difference(
+                    (up @ fore).inverted() @ Vector((s * (-0.093 + spread * 0.37), -0.068, 0.066))
+                )
             if s < 0 and name == "Wave":
                 up = (-0.28 * wave, 0.97 * wave, -0.05 * wave)
                 fore = (-0.14 - 0.23 * wave, (1.95 + 0.24 * sin(a * 3)) * wave, 0.26 * wave)
@@ -731,6 +755,9 @@ def action(name, count):
 walk = action("Walk", 26)
 run = action("Run", 19)
 wave = action("Wave", 49)
+sit = action("Sit", 75)
+cheer = action("Cheer", 54)
+clap = action("Clap", 51)
 idle = action("Idle", 90)
 scene.frame_set(1)
 bpy.context.view_layer.update()

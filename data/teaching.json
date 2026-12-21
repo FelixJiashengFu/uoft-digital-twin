@@ -1,0 +1,38 @@
+{
+  "buildings": [
+    {"code":"LM","id":"w1466900017","name":"Lash Miller","field":"Chemistry","colour":"#096663","ink":"#ccecdf","front":[-173.742,113.626,-0.278,-0.961],"legacy":true,
+      "floors":[{"level":1,"rooms":{"L0":"161","R0":"159","L1":"162","D":"155","U":"157","E":"158"}}]},
+    {"code":"BA","id":"w141691917","name":"Bahen Centre","field":"Computing","colour":"#1e4b8b","ink":"#d4ebff","front":[-89.706,363.585,0.961,-0.275],
+      "floors":[{"level":1,"rooms":{"L0":"1130","R0":"1160","L1":"1170","R1":"1180","L2":"1190","R2":"1200","L3":"1210","R3":"1220"}}]},
+    {"code":"SS","id":"w7948423","name":"Sidney Smith","field":"Arts & Science","colour":"#963e2d","ink":"#ffead8","front":[-202.162,60.331,0.959,-0.282],
+      "floors":[{"level":1,"rooms":{"L0":"1069","R0":"1070","L1":"1084","R1":"1074","R2":"1087"}},{"level":2,"rooms":{"L0":"2102","R0":"2105","L1":"2106","R1":"2107","L2":"2120"}}]},
+    {"code":"MP","id":"w1428103037","name":"McLennan","field":"Physics","colour":"#304975","ink":"#d8e8ff","front":[-213.155,289.899,0.284,0.959],
+      "floors":[{"level":1,"rooms":{"R0":"102","R1":"103","L1":"134"}},{"level":2,"rooms":{"R0":"202","R1":"203"}}]},
+    {"code":"UC","id":"w8032167","name":"University College","field":"Humanities","colour":"#722c43","ink":"#ffe6c3","front":[-13.783,59.701,0.272,0.962],
+      "floors":[{"level":1,"rooms":{"L0":"140","R0":"179"}}]},
+    {"code":"MY","id":"w403302492","name":"Myhal Centre","field":"Engineering","colour":"#784520","ink":"#ffeaba","front":[-86.339,248.566,-0.96,0.279],
+      "floors":[{"level":1,"rooms":{"A":"150"}}]},
+    {"code":"ES","id":"r2152","name":"Earth Sciences","field":"Earth Sciences","colour":"#32614b","ink":"#ecf7d0","front":[-297.985,330.496,0.275,0.962],
+      "floors":[{"level":1,"rooms":{"A":"1050"}}]},
+    {"code":"GB","id":"r76177","name":"Galbraith","field":"Engineering","colour":"#30536b","ink":"#e0f4fe","front":[-16.91,371.113,0.305,0.952],
+      "floors":[{"level":1,"rooms":{"L0":"120"}},{"level":2,"rooms":{"R0":"244"}},{"level":3,"rooms":{"R0":"304"}}]},
+    {"code":"SF","id":"w13403180","name":"Sandford Fleming","field":"Engineering","colour":"#214e86","ink":"#dfecff","front":[69.822,326.964,0.961,-0.276],
+      "floors":[{"level":1,"rooms":{"A":"1105"}}]},
+    {"code":"CH","id":"w330718925","name":"Convocation Hall","field":"Convocation","colour":"#672841","ink":"#ffe3b1","front":[8.294,225.836,-0.289,-0.957],
+      "floors":[{"level":1,"rooms":{"A":"Hall"}}]}
+  ],
+  "stops":[
+    {"key":"CIRCLE","en":"King’s College Circle","zh":"国王学院圈","point":[-8.1,174.4],"ink":"#166757"},
+    {"key":"UC179","en":"University College","zh":"大学学院","ink":"#772a49"},
+    {"key":"SS2102","en":"Sidney Smith","zh":"西德尼·史密斯楼","ink":"#9d4522"},
+    {"key":"LM162","en":"Lash Miller · historical","zh":"化学楼 · 历史示意","ink":"#086b69"},
+    {"key":"BA1130","en":"Bahen Centre","zh":"巴亨中心","ink":"#1e4b8b"},
+    {"key":"TRAM","en":"College & St George","zh":"学院街有轨电车站","point":[-13,464],"ink":"#ad332c"},
+    {"key":"GB304","en":"Galbraith","zh":"加尔布雷思楼","ink":"#256379"},
+    {"key":"CHHALL","en":"Convocation Hall","zh":"毕业典礼堂","ink":"#6e354e"}
+  ],
+  "lobby":[0,6.5],
+  "threshold":[0,8.25],
+  "lift":[5.9,4.5],
+  "landing":[4.4,4.5]
+}

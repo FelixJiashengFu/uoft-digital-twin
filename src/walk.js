@@ -17,6 +17,23 @@ const campusWalk = (() => {
     if (el.textContent !== text) el.textContent = text;
   };
   const W = wt;
+  let voice, ambience;
+  let outdoor,
+    school,
+    inside,
+    theatre,
+    gates,
+    floorSheet,
+    scope = 'all',
+    pendingRoom = '',
+    startAt = '';
+  let space = '',
+    doorAction = null,
+    lastCross = 0;
+  const inWorld = () => inside?.host || scene;
+  const isHere = (p) => zoneOf(p) === space;
+  const onlinePeers = () => Array.from(peers.values()).filter((peer) => isHere(peer.target));
+  const miOf = (b) => meta.findIndex((m) => m.id === b.id);
   const stick = { x: 0, y: 0 };
   const codeInURL = () => new URLSearchParams(location.hash.slice(1)).get('room')?.toUpperCase();
   const invited = walkRoomPattern.test(codeInURL()) ? codeInURL() : '';
@@ -89,7 +106,7 @@ const campusWalk = (() => {
     for (const b of root.querySelectorAll('[data-skin]'))
       b.setAttribute('aria-pressed', String(+b.dataset.skin === selected));
     hero?.remove();
-    hero = cast.actor(selected, 'local', '');
+    hero = cast.actor(selected, 'local', '', clothing);
     Object.assign(hero.p, world.spawn, { yaw: Math.PI - 0.2, speed: 0 });
     if (!reduceMotion) hero.wave();
   }
@@ -123,7 +140,13 @@ const campusWalk = (() => {
     $('#wConnect span').textContent = titles[mode];
   }
   function resetPlay() {
+    closePhoto();
     clearInput();
+    voice?.dispose();
+    voice = null;
+    ambience?.close();
+    ambience = null;
+    forgetSocial();
     clearTimeout(hintTimer);
     clearTimeout(noticeTimer);
     net?.close();
@@ -134,6 +157,15 @@ const campusWalk = (() => {
     for (const person of crowd) person.actor.remove();
     crowd = [];
     stopTrip();
+    if (inside) {
+      inside.dispose();
+      inside = null;
+    }
+    space = '';
+    world = outdoor;
+    doorAction = null;
+    floorSheet = null;
+    app.classList.remove('walk-indoor');
     hero?.remove();
     hero = null;
     running = false;
@@ -154,10 +186,29 @@ const campusWalk = (() => {
     root.setAttribute('aria-label', tr('walk'));
     $('#wName').value = nickname;
     if ($('#wCode')) $('#wCode').value = code === 'PLAZA' ? '' : code;
-    if (pending >= 0)
+    $('#wStart').value = startAt;
+    $('#wStart').onchange = (e) => {
+      startAt = e.target.value;
+    };
+    if (pendingRoom && school.rooms.has(pendingRoom)) {
+      const r = school.rooms.get(pendingRoom);
+      put(
+        'wSubtitle',
+        W('Guide to ', '向导带你去 ') +
+          classroomName(r) +
+          ' · ' +
+          (r.building.legacy
+            ? W('Pre-renovation model', '改建前的历史示意场景')
+            : W('Illustrative interior', '室内示意场景')),
+      );
+    } else if (pending >= 0)
       put('wSubtitle', W('Your guide will take you to ', '向导将带你前往') + comparisonName(meta[pending]));
     choose(mode);
     setSkin(selected);
+    for (const button of root.querySelectorAll('[data-dye]')) {
+      button.setAttribute('aria-pressed', String(+button.dataset.dye === clothing));
+      button.onclick = () => chooseDye(+button.dataset.dye);
+    }
     on('wMap', leave);
     on('wLanguage', () => {
       nickname = $('#wName').value;
@@ -195,7 +246,7 @@ const campusWalk = (() => {
     canvas.setAttribute('aria-label', W('Avatar preview. Drag to rotate.', '角色预览，拖动旋转。'));
     canvas.focus({ preventScroll: true });
   }
-  async function enter(mi = -1) {
+  async function enter(mi = -1, classroom = '', start = '') {
     if (stage || opening) return;
     savedFocus = document.activeElement;
     const id = ++generation;
@@ -203,11 +254,16 @@ const campusWalk = (() => {
     pending = meta[mi]?.cp && anchors[mi] ? mi : -1;
     $('#walkBtn').setAttribute('aria-busy', 'true');
     try {
-      cast = await loadCampusCast();
+      [cast, theatre] = await Promise.all([loadCampusCast(), loadTheatre()]);
       if (id !== generation) return;
-      world ??= createWalkWorld(D);
+      outdoor ??= createWalkWorld(D);
+      world = outdoor;
+      school ??= teachingDirectory(outdoor);
+      pendingRoom = school.rooms.has(classroom) ? classroom : '';
+      startAt = school.buildings.has(start) || start === 'TRAM' ? start : '';
       drawMap ??= walkRadar(D);
       rig = enterWalkScene(world);
+      gates = buildingEntrances(school);
       $('#walkBtn').setAttribute('aria-pressed', 'true');
       root.hidden = false;
       app.classList.add('walking');
@@ -233,6 +289,9 @@ const campusWalk = (() => {
     resetPlay();
     stage = '';
     pending = -1;
+    pendingRoom = startAt = '';
+    gates?.dispose();
+    gates = null;
     root.hidden = true;
     root.replaceChildren();
     app.classList.remove('walking', 'walk-lobby');
@@ -245,6 +304,7 @@ const campusWalk = (() => {
       url.hash = '';
       url.searchParams.delete('walk');
       url.searchParams.delete('to');
+      url.searchParams.delete('start');
       try {
         history.replaceState(null, '', url.href);
       } catch {
@@ -261,11 +321,26 @@ const campusWalk = (() => {
     show('wGame');
     app.classList.remove('walk-lobby');
     hero.remove();
-    hero = cast.actor(selected, 'local', '');
-    Object.assign(hero.p, world.spawn, { yaw: -0.16, speed: 0 });
-    Object.assign(rig.view, { yaw: -0.16, pitch: 0.255, zoom: 4.7 });
+    hero = cast.actor(selected, 'local', '', clothing);
+    const startBuilding = school.buildings.get(startAt);
+    const station = startAt === 'TRAM';
+    const startPoint = startBuilding ? nearEntrance(startBuilding) : station ? stampPoint('TRAM') : world.spawn;
+    Object.assign(hero.p, startPoint, { yaw: startBuilding?.yaw ?? (station ? 2.54 : -0.16), speed: 0, space: '' });
+    Object.assign(rig.view, { yaw: hero.p.yaw, pitch: startBuilding ? 0.152 : 0.255, zoom: 4.7, first: false });
+    scope = 'all';
+    lastCross = 0;
     lastMap = lastRoster = crewTick = turnHold = 0;
+    ambience = campusSound();
     bindGame();
+    voice = roomVoice({
+      key,
+      localId: () => profile?.id,
+      peers,
+      muted,
+      send: (m) => net?.send(m),
+      notify: message,
+      online: () => net?.online,
+    });
     canvas.setAttribute(
       'aria-label',
       W('Walk with WASD, drag to turn, press Enter to chat.', '用 WASD 行走，拖动转向，按回车聊天。'),
@@ -277,14 +352,14 @@ const campusWalk = (() => {
       firstJoin = true;
       net = openWalkRoom(
         key,
-        () => ({ name: nickname, avatar: selected, ...roomPose(hero.p) }),
+        () => ({ name: nickname, avatar: selected, badge: clothing, ...roomPose(hero.p) }),
         packet,
         updateConnection,
       );
       updateConnection('connecting');
     } else {
       updateConnection('solo');
-      if (pending >= 0) guideTo(pending);
+      startPending();
     }
     primeCrowd();
     hintTimer = setTimeout(() => {
@@ -293,7 +368,14 @@ const campusWalk = (() => {
   }
   function restore() {
     const q = new URLSearchParams(location.search);
-    if (q.get('walk') === '1' || invited) enter(meta.findIndex((m) => m.id === q.get('to')));
+    const to = q.get('to') || '',
+      room = roomFromText(to);
+    if (q.get('walk') === '1' || invited)
+      enter(
+        meta.findIndex((m) => m.id === (room?.id || destinationQuery(to))),
+        room?.key || '',
+        q.get('start')?.toUpperCase() || '',
+      );
   }
   function toggleSheet(id) {
     const next = id && byId(id).hidden;
@@ -304,23 +386,31 @@ const campusWalk = (() => {
     }
     clearInput();
     show(id);
+    if (id === 'wPassportSheet') drawPassport();
+    if (id === 'wSeats') drawSeats();
+    if (id === 'wFloorSheet' && inside) {
+      floorSheet = indoorSheet(school, world, guideRoom, guideLevel, guideOutside, () => toggleSheet('wAtlas'));
+      floorSheet.draw(hero.p, peers, trip?.route, trip?.actor, trip?.room?.key);
+    }
     if (id === 'wAtlas') {
       atlas ??= walkAtlas(
         drawMap.base,
-        world,
-        peers,
-        hero.p,
+        outdoor,
+        peersOnCampus,
+        campusPosition,
         (pick) => {
           if (pick.mi !== undefined) guideTo(pick.mi);
           else {
             toggleSheet();
-            walkTo(pick.goal);
+            if (inside) guidePoint(pick.goal, '');
+            else walkTo(pick.goal);
           }
         },
         () => toggleSheet('wPlaces'),
       );
       atlas.reset();
-      atlas.draw(trip?.route);
+      syncCampusMap();
+      atlas.draw(inside ? null : trip?.route);
     }
     if (id === 'wChat') {
       hide('wRecent');
@@ -337,6 +427,8 @@ const campusWalk = (() => {
     }
   }
   function updateConnection(state) {
+    if (state !== 'online') voice?.leave(false);
+    else voice?.draw();
     connection = state;
     const solo = state === 'solo',
       online = state === 'online';
@@ -353,6 +445,7 @@ const campusWalk = (() => {
       'wChatNote',
       W('Everyone here sees new messages. No history on entry.', '房间里的人都能看到。新入场的人看不到先前消息。'),
     );
+    channel(nearChat);
     const badge = $('#wRoom');
     badge.dataset.state = state;
     badge.querySelector('span').textContent = modes[state];
@@ -364,7 +457,7 @@ const campusWalk = (() => {
     if (!online && peers.size) {
       for (const peer of peers.values()) peer.actor.remove();
       peers.clear();
-      if (trip?.kind === 'peer') stopTrip();
+      if (trip?.kind === 'peer') pauseForReconnect();
       if (!$('#wChat').hidden) toggleSheet();
     }
     if (!online && !solo && state !== 'connecting') {
@@ -387,16 +480,20 @@ const campusWalk = (() => {
   }
   function addPeer(player) {
     if (peers.has(player.id)) return;
-    const actor = cast.actor(player.avatar, 'peer', player.name);
-    const pos = world.nearest(player, 5) || world.spawn;
+    const actor = cast.actor(player.avatar, 'peer', player.name, player.badge);
+    const otherWorld = school.worldFor(zoneOf(player));
+    const pos = otherWorld.nearest(player, 5) || (player.space ? school.entry : outdoor.spawn);
     Object.assign(actor.p, player, pos);
     const target = { ...actor.p };
+    sitAs(actor, player.seat);
     const peer = { ...player, actor, target, updated: performance.now() };
     peers.set(player.id, peer);
     actor.tag.addEventListener('click', () => toggleSheet('wRoster'));
+    restoreFollow(peer);
   }
   function beside(peer) {
     const p = peer.target;
+    const place = school.worldFor(zoneOf(p));
     for (const [right, ahead] of [
       [1.55, 1.75],
       [-1.55, 1.75],
@@ -411,18 +508,19 @@ const campusWalk = (() => {
         z: p.z + right * Math.sin(p.yaw) - ahead * Math.cos(p.yaw),
       };
       if (
-        world.open(point.x, point.z) &&
-        world.visible(point, p) &&
-        ![...peers.values()].some((v) => world.distance(point, v.actor.p) < 0.85)
+        place.open(point.x, point.z) &&
+        place.visible(point, p) &&
+        ![...peers.values()].some((v) => zoneOf(v.target) === zoneOf(p) && place.distance(point, v.actor.p) < 0.85)
       )
         return point;
     }
-    return world.nearest(p, 3) || { x: p.x, z: p.z };
+    return place.nearest(p, 3) || { x: p.x, z: p.z };
   }
   function meet(peer) {
+    stand();
     stopTrip();
     const pos = beside(peer);
-    const next = { ...pos, speed: 0, yaw: facePoint(pos, peer.target) };
+    const next = { ...pos, speed: 0, yaw: facePoint(pos, peer.target), space: zoneOf(peer.target) };
     if (net?.send({ type: 'meet', id: peer.id, ...roomPose(next) })) {
       aimAt = { id: peer.id, at: performance.now() };
     }
@@ -430,21 +528,35 @@ const campusWalk = (() => {
   function packet(m) {
     if (stage !== 'game') return;
     const peer = peers.get(m.id);
+    voice?.event(m, peer);
+    socialEvent(m, peer);
     switch (m.type) {
       case 'welcome': {
         profile = m.you;
         for (const player of m.others) addPeer(player);
         updateConnection('online');
+        if (seatMemory && inside) reserve(seatMemory);
+        watchRoom = '';
         if (!reconnect) noticeLine(profile.name + W(' joined', ' 已加入'), true);
         if (reconnect) message(W('Reconnected', '已重新连接'));
         else if (code !== 'PLAZA')
           message(W('Room ', '房间 ') + code + W(' · Invite friends above', ' · 点右上角邀请朋友'), 4400);
-        if (firstJoin && m.others.length && pending < 0) {
+        if (firstJoin && m.others.length && pending < 0 && !pendingRoom && !startAt) {
           const friend = peers.get(m.others[0].id);
-          if (code !== 'PLAZA' || world.distance(friend.actor.p, hero.p) < 3) meet(friend);
+          if (code !== 'PLAZA' || (isHere(friend.target) && world.distance(friend.actor.p, hero.p) < 3))
+            meet(friend);
         }
-        if (pending >= 0) guideTo(pending);
-        else if (trip?.mi >= 0) net.send({ type: 'route', to: meta[trip.mi].id });
+        if (pending >= 0 || pendingRoom) {
+          startPending();
+          if (firstJoin && !m.others.length && mode === 'create' && trip?.kind === 'guide') {
+            trip.waiting = true;
+            pause(true);
+            updateTeam();
+            rig.view.yaw = hero.p.yaw + 0.34;
+            trip.actor.say(W('Ready when you are!', '等大家到齐再走！'), 3900);
+            message(W('Invite friends or start when ready.', '可等朋友到齐再点“出发”，也可以自己先走。'), 3800);
+          }
+        } else if (trip?.destination) net.send({ type: 'route', to: trip.destination });
         firstJoin = reconnect = false;
         break;
       }
@@ -456,41 +568,52 @@ const campusWalk = (() => {
       case 'leave':
         if (peer) {
           if (trip?.peer === peer) {
-            stopTrip();
+            pauseForReconnect();
             message(W('Your friend left the room.', '同伴已离开房间。'));
           }
           peer.actor.remove();
           peers.delete(m.id);
+          if (inviter === peer) dismissInvite();
+          if (!$('#wSeats').hidden) drawSeats();
           noticeLine(peer.name + W(' left', ' 已离开'));
           updateConnection('online');
         }
         break;
-      case 'correct': {
-        const pos = world.nearest(m, 5);
-        if (pos) {
-          stopTrip();
-          Object.assign(hero.p, pos, { speed: 0 });
-        }
+      case 'correct':
+        reconcilePosition(m);
         break;
-      }
       case 'miss':
         aimAt = null;
         message(W('Your friend moved. Try meeting again.', '同伴已经走远，请重新集合。'));
         break;
       case 'meet':
+      case 'portal':
       case 'move':
         if (m.type === 'meet' && m.id === profile?.id) {
           const friend = peers.get(aimAt?.id);
-          Object.assign(hero.p, { x: m.x, z: m.z, yaw: m.yaw, speed: 0 });
+          changeSpace(zoneOf(m), m, m.yaw, false);
           rig.view.yaw = friend ? facePoint(hero.p, friend.target) + 0.46 : m.yaw;
           aimAt = null;
+          if (friend?.to && code !== 'PLAZA' && !muted.has(friend.id) && !trip) offerInvite(friend, true);
         } else if (peer) {
-          const pos = world.nearest(m, 4);
+          const pos = school.worldFor(zoneOf(m)).nearest(m, 4);
           if (!pos) break;
-          Object.assign(peer.target, pos, { speed: m.speed, yaw: m.yaw });
+          const crossed = zoneOf(peer.target) !== zoneOf(m);
+          if (crossed || m.type === 'meet') {
+            peer.seat = null;
+            sitAs(peer.actor, null);
+          }
+          Object.assign(peer.target, pos, { speed: m.speed, yaw: m.yaw, space: zoneOf(m) });
           peer.guide = m.guide;
           peer.updated = performance.now();
-          if (m.type === 'meet' || world.distance(peer.actor.p, pos) > 10) Object.assign(peer.actor.p, peer.target);
+          if (crossed || m.type === 'meet' || world.distance(peer.actor.p, pos) > 10)
+            Object.assign(peer.actor.p, peer.target);
+          if (crossed && trip?.peer === peer) {
+            trip.route = null;
+            trip.metres = 0;
+            trip.actor?.remove();
+            trip.actor = null;
+          }
         }
         break;
       case 'wave':
@@ -503,15 +626,30 @@ const campusWalk = (() => {
         if (muted.has(m.id)) return;
         const sender = m.id === profile?.id ? profile : peer;
         if (!sender) return;
-        line(sender.name, m.text, m.id === profile?.id);
+        line((m.nearby ? W('[Nearby] ', '[附近] ') : '') + sender.name, m.text, m.id === profile?.id);
         (peer?.actor || hero).say(m.text);
         break;
       }
       case 'route':
         if (peer) {
           const mi = meta.findIndex((v) => v.id === m.arrived && v.cp);
+          const room = school.rooms.get(m.arrived);
+          if (
+            room &&
+            trip?.peer === peer &&
+            room.space === space &&
+            isHere(peer.target) &&
+            world.distance(hero.p, room.goal) < 10
+          ) {
+            const actor = trip.actor;
+            trip.actor = null;
+            resetArrival();
+            welcomeAtRoom(room, actor || cast.actor(4, 'guide', W('Guide', '校园向导')), peer);
+          }
           if (
             trip?.peer === peer &&
+            !inside &&
+            isHere(peer.target) &&
             mi >= 0 &&
             world.wallDistance(peer.target, mi) < 22 &&
             world.distance(hero.p, peer.target) < 9
@@ -530,8 +668,8 @@ const campusWalk = (() => {
           }
           peer.to = m.to;
           peer.guide = null;
-          const place = meta.find((v) => v.id === m.to && v.cp);
-          if (place && !muted.has(m.id)) noticeLine(peer.name + ' → ' + comparisonName(place));
+          const place = guideLabel(m.to);
+          if (place && !muted.has(m.id)) noticeLine(peer.name + ' → ' + place);
           if (!$('#wRoster').hidden) roster();
         }
         break;
@@ -574,7 +712,7 @@ const campusWalk = (() => {
   }
   function chat(text) {
     if (!text.trim()) return;
-    if (!net?.send({ type: 'chat', text: text.trim().slice(0, 180) })) {
+    if (!net?.send({ type: 'chat', text: text.trim().slice(0, 180), nearby: nearChat })) {
       message(W('Not connected', '尚未连接'));
       return;
     }
@@ -611,6 +749,7 @@ const campusWalk = (() => {
           : W('Room ', '房间 ') + code,
     );
     $('#wCopy').hidden = !online;
+    $('#wGather').hidden = !online || code === 'PLAZA' || peers.size === 0;
     $('#wReconnect').hidden = solo || online || connection === 'connecting';
     result.replaceChildren();
     const items = [profile || { name: nickname, avatar: selected }, ...peers.values()];
@@ -618,6 +757,7 @@ const campusWalk = (() => {
       const self = i === 0;
       const row = document.createElement('div');
       row.className = 'w-person';
+      if (!self && item.following === profile?.id) row.classList.add('is-leading');
       const image = document.createElement('img');
       image.src = walkPortraits[item.avatar];
       image.alt = '';
@@ -645,16 +785,28 @@ const campusWalk = (() => {
           toggleSheet();
           followFriend(item);
         });
+        action(item.following === profile?.id ? W('Walking together', '已同行') : W('Invite', '邀同行'), () =>
+          requestFollow(item.id),
+        );
         action(muted.has(item.id) ? W('Unmute', '取消屏蔽') : W('Mute', '屏蔽'), () => {
           if (muted.has(item.id)) muted.delete(item.id);
           else {
             muted.add(item.id);
             item.actor.say('', 0);
           }
+          voice?.syncMute();
+          paintBoard();
+          item.actor.tag.classList.toggle('speaking', item.voice && item.mic && !muted.has(item.id));
           roster();
         });
-        const target = meta.findIndex((v) => v.id === item.to && v.cp);
-        if (target >= 0) action('→ ' + comparisonName(meta[target]), () => guideTo(target));
+        const target = guideLabel(item.to);
+        const seat = sitNextTo(item, currentClass());
+        if (seat)
+          action(W('Sit beside', '坐到旁边'), () => {
+            toggleSheet();
+            walkToSeat(currentClass(), seat.index);
+          });
+        if (target) action('→ ' + target, () => followDestination(item.to));
         row.append(actions);
       }
       result.append(row);
@@ -672,256 +824,17 @@ const campusWalk = (() => {
   function peerDistances() {
     for (const el of root.querySelectorAll('[data-peer]')) {
       const peer = peers.get(el.dataset.peer);
-      el.textContent = peer ? Math.round(world.distance(hero.p, peer.actor.p)) + ' m' : '';
+      el.textContent = peer
+        ? (isHere(peer.target) ? Math.round(world.distance(hero.p, peer.actor.p)) + ' m · ' : '') +
+          spaceLabel(school.floors.get(zoneOf(peer.target)), peer.target)
+        : '';
     }
   }
-  function results() {
-    const q = destinationQuery($('#wFind').value);
-    const suggested = [
-      'Convocation Hall',
-      'University College',
-      'Lash Miller Chemical Laboratories',
-      'Robarts Library',
-      'Sidney Smith Hall',
-      'Bahen Centre for Information Technology',
-      'Hart House',
-      'Medical Sciences Building',
-    ];
-    const list = campusIdx
-      .filter((i) => anchors[i])
-      .map((i) => {
-        const m = meta[i],
-          name = comparisonName(m);
-        const keys = normalizeSearch(
-          [m.n, m.z, m.a, m.id, m.lm?.al, name, roomCodes[m.id], campusAliases[m.id]].join(' '),
-        );
-        const rank = suggested.indexOf(m.n);
-        return {
-          i,
-          m,
-          name,
-          keys,
-          rank: rank >= 0 ? rank : m.n ? 20 : m.a ? 40 : 60,
-          dist: world.wallDistance(hero.p, i),
-        };
-      })
-      .filter((row) => !q || q.split(' ').every((k) => row.keys.includes(k)));
-    list.sort((a, b) => a.rank - b.rank || a.dist - b.dist);
-    const out = $('#wResults');
-    out.replaceChildren();
-    if (!list.length) {
-      out.textContent = W('No match. Try “Robarts” or “Lash”.', '没有匹配结果。试试“化学”或“Robarts”。');
-      return;
-    }
-    for (const { i, m, name, dist } of list) {
-      const button = document.createElement('button');
-      const small =
-        (roomCodes[m.id] ? roomCodes[m.id] + ' · ' : '') +
-        (lang === 'zh' && m.n && m.n !== name ? m.n : m.a || m.id);
-      button.type = 'button';
-      button.dataset.place = m.id;
-      button.innerHTML = `<div><b>${esc(name)}</b><small>${esc(small)}</small></div><span>~${Math.round(dist)} m</span>${icon('next')}`;
-      button.onclick = () => guideTo(i);
-      out.append(button);
-    }
-    out.scrollTop = 0;
-  }
-  function resetArrival() {
-    arrival?.actor.remove();
-    arrival = null;
-  }
-  function stopTrip(completed = false) {
-    resetArrival();
-    if (!trip) return;
-    trip.dispose?.();
-    trip.actor?.remove();
-    if (trip.mi >= 0) net?.send({ type: 'route', to: '', arrived: completed === true });
-    trip = null;
-    hide('wTrip');
-    show('wDestination');
-    if (hero) hero.p.speed = 0;
-  }
-  function showTrip(title, avatar) {
-    toggleSheet();
-    hide('wDestination');
-    show('wTrip');
-    put('wTarget', title);
-    $('#wTarget').title = title;
-    $('#wLeader').src = walkPortraits[avatar];
-    $('#wPause').hidden = trip.kind === 'tap';
-    pause(false);
-    lastMap = 0;
-  }
-  function pause(value) {
-    if (!trip) return;
-    if (!value && trip.manual && trip.mi >= 0) {
-      guideTo(trip.mi);
-      return;
-    }
-    trip.paused = value;
-    const el = $('#wPause');
-    const label = value ? W('Continue', '继续') : W('Pause', '暂停');
-    el.setAttribute('aria-label', label);
-    el.title = label;
-    el.innerHTML = icon(value ? 'play' : 'pause');
-    if (value) {
-      hero.p.speed = 0;
-      if (trip.actor) {
-        trip.actor.p.speed = 0;
-        trip.actor.p.yaw = facePoint(trip.actor.p, hero.p);
-      }
-    }
-  }
-  function guideTo(mi) {
-    if (!meta[mi]?.cp || !anchors[mi]) return;
-    pending = -1;
-    const goal = world.approach(hero.p, mi, anchors[mi]);
-    const route = world.route(hero.p, goal);
-    if (!route) {
-      message(W('No outdoor route from here.', '这里没有可走的室外路线。'));
-      return;
-    }
-    stopTrip();
-    const actor = cast.actor(4, 'guide', W('Guide', '校园向导'));
-    trip = { kind: 'guide', route, actor, mi, metres: 0, dispose: walkTrail(route) };
-    const title = comparisonName(meta[mi]);
-    showTrip(title, 4);
-    net?.send({ type: 'route', to: meta[mi].id });
-    const lead = route.at(Math.min(3.5, route.distance));
-    Object.assign(actor.p, lead, { yaw: facePoint(hero.p, lead), speed: 0 });
-    actor.say(W('This way!', '跟我来！'), 2300);
-    turnHold = 0;
-    if (route.distance < 0.6) arrived();
-  }
-  function arriveNear(centre, p) {
-    const angle = facePoint(p, centre);
-    for (const a of [angle - 0.67, angle + 0.67, angle, angle - 1.57, angle + 1.57]) {
-      const q = { x: p.x + 1.85 * Math.sin(a), z: p.z - 1.85 * Math.cos(a) };
-      if (world.visible(p, q)) return q;
-    }
-    return p;
-  }
-  function arrived() {
-    const { actor, mi } = trip;
-    trip.actor = null;
-    stopTrip(true);
-    if (!actor) return;
-    const target = anchors[mi];
-    const at = arriveNear(target, hero.p);
-    Object.assign(actor.p, at, { yaw: facePoint(at, hero.p), speed: 0 });
-    actor.say(W('Here we are!', '我们到了！'), 3600);
-    actor.wave();
-    arrival = { actor, until: performance.now() + 7600, mi };
-    hero.p.yaw = facePoint(hero.p, target);
-    turnHold = 0;
-    message(W('Arrived near ', '已到达 ') + comparisonName(meta[mi]) + W('', ' 附近'), 5900);
-  }
-  function walkTo(point) {
-    const goal = world.nearest(point, 3);
-    if (!goal) return;
-    const route = world.route(hero.p, goal);
-    if (!route || route.distance < 0.4) return;
-    stopTrip();
-    trip = { kind: 'tap', route, metres: 0, dispose: walkTrail(route) };
-    showTrip(W('Walk here', '走到此处'), selected);
-    turnHold = 0;
-  }
-  function followFriend(peer) {
-    stopTrip();
-    trip = { kind: 'peer', peer, nextPlan: 0, metres: 0 };
-    turnHold = 0;
-    showTrip(W('Following ', '正在跟随 ') + peer.name, peer.avatar);
-    if (world.distance(hero.p, peer.actor.p) > 65)
-      message(
-        W(
-          'Walking to your friend. Use Meet for an instant reunion.',
-          '正在走向同伴。也可在玩家列表点“去身边”直接集合。',
-        ),
-        4200,
-      );
-  }
-  function autoMove(dt) {
-    const p = hero.p;
-    let speed = running || keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4.9 : 2.24;
-    if (trip.kind === 'peer') {
-      const q = trip.peer.actor.p;
-      const gap = world.distance(p, q);
-      const aim = trip.peer.guide;
-      const destination = trip.peer.to && meta.find((v) => v.id === trip.peer.to && v.cp);
-      const subtitle = destination ? ' · ' + comparisonName(destination) : '';
-      put('wMetres', trip.paused ? W('Paused', '已暂停') : Math.round(gap) + ' m' + subtitle);
-      if (aim && destination && world.open(aim.x, aim.z)) {
-        if (!trip.actor) {
-          trip.actor = cast.actor(4, 'guide', W('Guide', '校园向导'));
-          Object.assign(trip.actor.p, aim);
-        }
-        const g = trip.actor.p;
-        const f = 1 - Math.exp(-dt * 13);
-        const next = { x: g.x + (aim.x - g.x) * f, z: g.z + (aim.z - g.z) * f };
-        Object.assign(g, world.visible(g, next) ? next : aim, {
-          speed: now - trip.peer.updated > 520 ? 0 : aim.speed,
-          yaw: aim.yaw,
-        });
-      } else if (trip.actor) {
-        trip.actor.remove();
-        trip.actor = null;
-      }
-      if (trip.paused) {
-        p.speed = 0;
-        return;
-      }
-      if (gap < 1.84 && world.visible(p, q)) {
-        p.speed = 0;
-        if (gap > 0.4) p.yaw = facePoint(p, q);
-        return;
-      }
-      if (!trip.route || now >= trip.nextPlan || trip.metres >= trip.route.distance) {
-        trip.nextPlan = now + (gap > 45 ? 1400 : 380);
-        trip.route = world.visible(p, q) ? world.itinerary([{ ...p }, { ...q }]) : world.route(p, q);
-        trip.metres = 0;
-      }
-      if (!trip.route) {
-        p.speed = 0;
-        return;
-      }
-      speed = clamp((gap - 1.52) * 1.64 + q.speed * 0.64, 0.55, 5.35);
-    } else {
-      put(
-        'wMetres',
-        (trip.paused ? W('Paused • ', '已暂停 · ') : W('Remaining • ', '还剩 ')) +
-          Math.ceil(trip.route.distance - trip.metres) +
-          ' m',
-      );
-      if (trip.paused) {
-        p.speed = 0;
-        return;
-      }
-    }
-    const { route, actor } = trip;
-    trip.metres = Math.min(route.distance, trip.metres + dt * speed);
-    const d = trip.metres;
-    const here = route.at(d),
-      ahead = route.at(d + 1.1);
-    p.speed = speed;
-    if (world.distance(here, ahead) > 0.02) p.yaw = facePoint(here, ahead);
-    Object.assign(p, here);
-    if (actor && trip.kind === 'guide') {
-      const lead = Math.min(route.distance, d + 3.5);
-      const spot = route.at(lead);
-      Object.assign(actor.p, spot, {
-        speed: lead < route.distance ? speed : 0,
-        yaw: lead < route.distance ? facePoint(spot, route.at(lead + 0.85)) : facePoint(spot, p),
-      });
-      if (route.distance - d < 2.3) {
-        const side = arriveNear(anchors[trip.mi], route.at(route.distance));
-        const f = smooth(0, 2.3, 2.3 - route.distance + d);
-        actor.p.x += (side.x - actor.p.x) * f;
-        actor.p.z += (side.z - actor.p.z) * f;
-        actor.p.yaw = facePoint(actor.p, p);
-      }
-    }
-    if (d >= route.distance && trip.kind !== 'peer') arrived();
-  }
+  /* @include walk-guide.js */
+  /* @include walk-social.js */
+  /* @include walk-photo.js */
+  /* @include walk-passport.js */
+  /* @include walk-board.js */
 
   // Local extras never take a multiplayer slot. They walk between nearby
   // mapped paths in small groups and return a greeting when waved to.
@@ -942,14 +855,15 @@ const campusWalk = (() => {
     const nearby = pathPoints.filter((q) => Math.abs(p.x - q.x) < 80 && Math.abs(p.z - q.z) < 80);
     if (nearby.length < 3) return;
     nearby.sort((a, b) => world.distance(a, p) - world.distance(b, p));
-    const seeds = nearby.filter((q) => world.distance(q, p) > 6);
+    const nearGate = (q) => Array.from(school.buildings.values()).some((b) => world.distance(q, b.door) < 4.8);
+    const seeds = nearby.filter((q) => world.distance(q, p) > 6 && !nearGate(q));
     if (seeds.length < 2) return;
     for (let i = 0; i < 5; i++) {
       const start =
         i === 0
           ? world.nearest({ x: p.x + Math.sin(rig.view.yaw) * 11, z: p.z - Math.cos(rig.view.yaw) * 11 }, 4)
           : seeds[Math.min(seeds.length - 1, Math.floor(i * 0.127 * seeds.length))];
-      if (!start) continue;
+      if (!start || nearGate(start)) continue;
       const candidates = seeds.filter((v) => world.distance(start, v) > 24 && world.distance(start, v) < 72);
       if (!candidates.length) continue;
       const outbound = i === 0 ? candidates.filter((v) => world.distance(p, v) > world.distance(start, v) + 8) : [];
@@ -1047,6 +961,7 @@ const campusWalk = (() => {
     hero.wave();
     hero.say(W('Hey!', '你好！'), 1700);
     net?.send({ type: 'wave' });
+    if (inside) return;
     let best = 14,
       person;
     for (const a of crowd) {
@@ -1070,9 +985,33 @@ const campusWalk = (() => {
     if ($('#wPlaces').hidden) toggleSheet('wPlaces');
   }
   function bindGame() {
+    $('#wSound').disabled = !ambience.supported;
+    $('#wSound').setAttribute('aria-pressed', 'false');
+    on('wSound', async () => {
+      const effects = ambience;
+      try {
+        await effects.toggle();
+        if (ambience !== effects) return;
+        $('#wSound').setAttribute('aria-pressed', String(effects.enabled));
+        putSoundLabel(effects.enabled);
+      } catch {
+        message(W('Unable to play ambient sound.', '无法播放环境音效。'));
+      }
+    });
+    function putSoundLabel(on) {
+      $('#wSound span').textContent = on ? W('Sound on', '音效已开') : W('Ambient sound', '环境音效');
+    }
+    bindSocial();
+    bindPhotos();
     on('wExit', leave);
     on('wDestination', () => toggleSheet('wPlaces'));
-    on('wRadar', () => toggleSheet('wAtlas'));
+    on('wRadar', () => toggleSheet(inside ? 'wFloorSheet' : 'wAtlas'));
+    on('wDoorAction', useDoor);
+    for (const b of root.querySelectorAll('[data-scope]'))
+      b.onclick = () => {
+        scope = b.dataset.scope;
+        results();
+      };
     on('wRoom', () => toggleSheet('wRoster'));
     on('wTalk', () => toggleSheet('wChat'));
     on('wHelp', () => toggleSheet('wManual'));
@@ -1102,7 +1041,7 @@ const campusWalk = (() => {
     $('#wFind').onkeydown = (e) => {
       if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
-        $('#wResults button')?.click();
+        if (!$('#wResults .w-no-room')) $('#wResults button')?.click();
       }
     };
     $('#wWrite').onsubmit = (e) => {
@@ -1148,15 +1087,17 @@ const campusWalk = (() => {
     function hitPerson(actor, fn) {
       if (!actor?.root.visible || !world.sight(hero.p, actor.p)) return;
       const p = actor.p;
-      bottom.set(p.x, 0.26, p.z);
-      top.set(p.x, 1.64, p.z);
+      if (!isHere(p)) return;
+      const h = inside ? world.elevation(p) : 0;
+      bottom.set(p.x, h + 0.26, p.z);
+      top.set(p.x, h + 1.64, p.z);
       const d = ray.origin.distanceToSquared(top);
       if (d < closest && d < 36 * 36 && ray.distanceSqToSegment(bottom, top) < 0.36 * 0.36) {
         closest = d;
         action = fn;
       }
     }
-    for (const person of crowd) hitPerson(person.actor, () => askStudent(person));
+    if (!inside) for (const person of crowd) hitPerson(person.actor, () => askStudent(person));
     for (const peer of peers.values())
       hitPerson(peer.actor, () => {
         toggleSheet('wRoster');
@@ -1168,6 +1109,13 @@ const campusWalk = (() => {
     hitPerson(trip?.actor, () => pause(!trip.paused));
     if (action) {
       action();
+      return;
+    }
+    if (inside) {
+      if (pickSeat(ray)) return;
+      const hit = inside.pick(ray, hero.p);
+      if (hit?.room) guideRoom(hit.room.key);
+      else if (hit?.point && world.sight(hero.p, hit.point)) walkTo(hit.point);
       return;
     }
     const hit = castRay(ray.origin, ray.direction);
@@ -1192,7 +1140,10 @@ const campusWalk = (() => {
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 5) drag.moved = true;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
-    if (stage === 'lobby') hero.p.yaw -= dx * 0.011;
+    if (photo) {
+      photo.yaw += dx * 0.006;
+      photo.pitch = clamp(photo.pitch + dy * 0.003, -0.19, 0.99);
+    } else if (stage === 'lobby') hero.p.yaw -= dx * 0.011;
     else {
       rig.view.yaw += dx * 0.0062;
       rig.view.pitch = clamp(rig.view.pitch + dy * 0.004, 0.035, 1.07);
@@ -1203,7 +1154,7 @@ const campusWalk = (() => {
   });
   canvas.addEventListener('pointerup', (e) => {
     if (!stage || drag?.id !== e.pointerId) return;
-    if (stage === 'game' && !drag.moved && e.button === 0) tap(e);
+    if (!photo && stage === 'game' && !drag.moved && e.button === 0) tap(e);
     drag = null;
   });
   canvas.addEventListener('lostpointercapture', (e) => {
@@ -1214,6 +1165,10 @@ const campusWalk = (() => {
     (e) => {
       if (stage !== 'game') return;
       e.preventDefault();
+      if (photo) {
+        photo.distance = clamp(photo.distance * Math.exp(e.deltaY * 0.0015), 2.15, 13);
+        return;
+      }
       rig.view.zoom = clamp(rig.view.zoom * Math.exp(clamp(e.deltaY * 0.0015, -0.35, 0.35)), 3, 9);
     },
     { passive: false },
@@ -1234,6 +1189,16 @@ const campusWalk = (() => {
   ];
   window.addEventListener('keydown', (e) => {
     if (!stage || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (photo) {
+      if (e.key === 'Escape' || e.code === 'KeyP') {
+        e.preventDefault();
+        closePhoto();
+      } else if (e.code === 'Space' && !e.repeat && !e.target.closest('button')) {
+        e.preventDefault();
+        $('#wShutter').click();
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       if (stage === 'lobby') leave();
@@ -1250,7 +1215,12 @@ const campusWalk = (() => {
       e.preventDefault();
       toggleSheet('wChat');
     } else if (!e.repeat && e.code === 'KeyG') greet();
-    else if (!e.repeat && e.code === 'KeyM') toggleSheet('wAtlas');
+    else if (!e.repeat && e.code === 'KeyM') toggleSheet(inside ? 'wFloorSheet' : 'wAtlas');
+    else if (!e.repeat && e.code === 'KeyF') useDoor();
+    else if (!e.repeat && e.code === 'KeyC') changeSeat();
+    else if (!e.repeat && e.code === 'KeyR') toggleSheet('wToolsSheet');
+    else if (!e.repeat && e.code === 'KeyV') toggleEye();
+    else if (!e.repeat && e.code === 'KeyP') openPhoto();
     else if (!e.repeat && e.key === '/') {
       e.preventDefault();
       toggleSheet('wPlaces');
@@ -1277,30 +1247,45 @@ const campusWalk = (() => {
       turnHold = now + 2700;
     }
     const mag = Math.hypot(x, z);
-    if (aimAt && now - aimAt.at < 2100) {
+    if (now < correctionUntil || net?.delayed() || (aimAt && now - aimAt.at < 2100)) {
       p.speed = 0;
       return;
     }
     aimAt = null;
     if (mag > 0.08) {
+      if (selfSeat() || seatPending) stand();
+      rememberedFollow = null;
       if (trip?.kind === 'guide') {
         if (!trip.paused) pause(true);
         trip.manual = true;
       } else if (trip) stopTrip();
       const speed = running || keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4.9 : 2.24;
       p.yaw = view.yaw + Math.atan2(x, z);
-      const d = dt * speed * Math.min(1, mag);
+      const d = dt * speed * Math.min(1, mag) * (inside ? 0.81 : 1);
       const x0 = p.x,
         z0 = p.z;
       world.move(p, d * Math.sin(p.yaw), -d * Math.cos(p.yaw));
       p.speed = dt ? Math.min(speed, Math.hypot(p.x - x0, p.z - z0) / dt) : 0;
+      if (doorAction && now - lastCross > 850) {
+        if (inside && world.level === 1 && p.z > 8.36 && Math.abs(p.x) < 1.36 && p.z > z0) useDoor();
+        else if (!inside) {
+          for (const b of school.buildings.values())
+            if (world.distance(p, b.door) < 0.88 && Math.cos(b.yaw - p.yaw) > 0.45) {
+              useDoor();
+              break;
+            }
+        }
+      }
     } else if (trip) autoMove(dt);
     else p.speed = 0;
     if (!drag && turnHold < now && ((trip && !trip.paused) || (arrival && p.speed === 0))) {
       const look = trip?.route ? trip.route.at(trip.metres + 4) : null;
       // Frame the leader over one shoulder instead of directly behind the head.
-      const offset = trip?.kind === 'tap' ? 0 : arrival ? 0.48 : 0.35;
-      const yaw = (look && world.distance(p, look) > 0.3 ? facePoint(p, look) : p.yaw) + offset;
+      const offset = trip?.kind === 'tap' ? 0 : inside ? 0.215 : arrival ? 0.48 : 0.35;
+      const yaw =
+        trip?.settle && world.distance(p, trip.settle.goal) < 2.65
+          ? trip.settle.yaw
+          : (look && world.distance(p, look) > 0.3 ? facePoint(p, look) : p.yaw) + offset;
       view.yaw += turnDelta(view.yaw, yaw) * (1 - Math.exp(-dt * 4.4));
     }
     if (
@@ -1315,59 +1300,122 @@ const campusWalk = (() => {
       const a = peer.actor,
         p = a.p,
         q = peer.target;
+      if (!isHere(q)) {
+        a.root.visible = false;
+        a.tag.hidden = true;
+        continue;
+      }
       const smoothing = 1 - Math.exp(-dt * 13);
       const pos = { x: p.x + (q.x - p.x) * smoothing, z: p.z + (q.z - p.z) * smoothing };
       if (world.visible(p, pos)) Object.assign(p, pos);
       else if (world.open(q.x, q.z)) Object.assign(p, { x: q.x, z: q.z });
       p.yaw = q.yaw;
       p.speed = now - peer.updated > 520 ? 0 : q.speed;
-      a.update(dt, now, hero.p, world.distance(hero.p, p) < 36 && world.sight(p, hero.p));
+      a.update(
+        dt,
+        now,
+        hero.p,
+        world.distance(hero.p, p) < 36 && world.sight(p, hero.p),
+        inWorld(),
+        inside ? world.elevation(p) : 0,
+      );
     }
   }
   function frame(dt, time) {
     now = time;
     if (!hero) return;
-    if (stage === 'game') step(dt);
-    rig.follow(hero.p, stage === 'lobby', dt);
-    hero.update(dt, time, hero.p, stage === 'game' && hero.speaking);
+    if (stage === 'game' && !photo) step(dt);
+    if (photo) hero.p.speed = 0;
+    const guide = trip?.actor || arrival?.actor;
+    const walkers = [hero.p, ...onlinePeers().map((peer) => peer.actor.p)];
+    if (guide) walkers.push(guide.p);
+    let eye = false;
+    if (inside) eye = inside.follow(hero.p, rig.view, dt, walkers);
+    else {
+      rig.follow(hero.p, stage === 'lobby', dt, serverDelta);
+      gates.animate(walkers, dt);
+    }
+    hero.update(
+      dt,
+      time,
+      hero.p,
+      stage === 'game' && hero.speaking,
+      inWorld(),
+      inside ? world.elevation(hero.p) : 0,
+    );
+    if (eye || rig.view.first) {
+      hero.root.visible = false;
+      hero.tag.hidden = true;
+    }
     if (stage === 'game') {
+      ambience?.update(hero.p, rig.weather, space, rig.tram);
       updatePeers(dt);
-      tickCrowd(dt);
-      const guide = trip?.actor || arrival?.actor;
-      if (guide) guide.update(dt, time, hero.p, world.sight(hero.p, guide.p));
+      if (!inside) tickCrowd(dt);
+      if (guide)
+        guide.update(
+          dt,
+          time,
+          hero.p,
+          world.sight(hero.p, guide.p),
+          inWorld(),
+          inside ? world.elevation(guide.p) : 0,
+        );
       if (time - lastMap > 88) {
-        drawMap($('#wPlan'), hero.p, rig.view.yaw, peers, trip?.route, guide);
-        if (atlas && !$('#wAtlas').hidden) atlas.draw(trip?.route);
+        portalHint();
+        syncClassUi();
+        updateTeam();
+        stampControls();
+        syncCampusMap();
+        if (inside) {
+          indoorMap($('#wPlan'), world, hero.p, peers, trip?.route, guide, {
+            yaw: rig.view.yaw,
+            target: trip?.room?.key,
+          });
+          if (floorSheet && !$('#wFloorSheet').hidden)
+            floorSheet.draw(hero.p, peers, trip?.route, guide, trip?.room?.key);
+        } else drawMap($('#wPlan'), hero.p, rig.view.yaw, peersOnCampus, trip?.route, guide);
+        if (atlas && !$('#wAtlas').hidden) atlas.draw(inside ? null : trip?.route);
         lastMap = time;
       }
       if (time - lastRoster > 450) {
+        const lagging = !!net?.delayed();
+        $('#wRoom').classList.toggle('w-lag', lagging);
+        $('#wRoom').title = lagging
+          ? W('Waiting for connection', '等待位置同步')
+          : net?.latency
+            ? net.latency + ' ms'
+            : '';
         if (!$('#wRoster').hidden) peerDistances();
-        let best = Infinity,
-          nearest;
-        for (const i of campusIdx) {
-          const a = anchors[i];
-          if (!a || !meta[i].n) continue;
-          const d = world.wallDistance(hero.p, i);
-          if (d < best) {
-            best = d;
-            nearest = i;
+        if (!inside) {
+          let best = Infinity,
+            nearest;
+          for (const i of campusIdx) {
+            const a = anchors[i];
+            if (!a || !meta[i].n) continue;
+            const d = world.wallDistance(hero.p, i);
+            if (d < best) {
+              best = d;
+              nearest = i;
+            }
           }
+          const circle = best > 9 && hero.p.x > -20 && hero.p.x < 98 && hero.p.z > 78 && hero.p.z < 213;
+          put(
+            'wNear',
+            arrival
+              ? comparisonName(meta[arrival.mi])
+              : circle
+                ? W('King’s College Circle', '国王学院圈')
+                : best < 95
+                  ? comparisonName(meta[nearest])
+                  : W('St. George', '圣乔治校区'),
+          );
         }
-        const circle = best > 9 && hero.p.x > -20 && hero.p.x < 98 && hero.p.z > 78 && hero.p.z < 213;
-        put(
-          'wNear',
-          arrival
-            ? comparisonName(meta[arrival.mi])
-            : circle
-              ? W('King’s College Circle', '国王学院圈')
-              : best < 95
-                ? comparisonName(meta[nearest])
-                : W('St. George', '圣乔治校区'),
-        );
         lastRoster = time;
       }
     }
-    renderer.render(scene, camera);
+    if (photo) photoCamera(dt);
+    renderer.render(inWorld(), camera);
+    if (photo) savePhoto();
   }
   function report() {
     if (!stage) return { stage: 'map' };
@@ -1375,15 +1423,34 @@ const campusWalk = (() => {
       stage,
       connection,
       room: net?.code,
+      latency: net?.latency,
       avatar: selected,
+      voice: voice?.report(),
+      slide: watchRoom ? { page: slide.page, counts: slide.counts, lines: activeStrokes().length } : null,
+      dye: clothing,
+      seat: selfSeat()?.index,
+      firstPerson: rig.view.first,
+      weather: rig.weather,
+      host: !!profile && profile.id === hostId,
+      streetcar: inside ? null : Math.round(rig.tram),
+      photo: !!photo,
+      stamps: Array.from(stamps),
+      rally,
+      sound: !!ambience?.enabled,
+      space,
+      classroom: inside ? world.roomAt(hero.p)?.key || '' : '',
+      floor: inside ? world.level : 0,
       name: profile?.name || nickname,
       ...roomPose(hero.p),
       camera: turnDelta(0, rig.view.yaw),
       motion: hero.motion,
-      npcs: crowd.length,
+      npcs: inside ? 0 : crowd.length,
       peers: [...peers.values()].map((v) => ({
         name: v.name,
         avatar: v.avatar,
+        dye: v.badge,
+        seat: v.seat?.index,
+        following: !!v.following,
         ...roomPose(v.actor.p),
         motion: v.actor.motion,
         to: v.to,
@@ -1392,12 +1459,14 @@ const campusWalk = (() => {
         ? {
             kind: trip.kind,
             paused: trip.paused,
-            remaining: trip.route?.distance - trip.metres,
-            to: meta[trip.mi]?.id,
+            remaining: trip.route ? trip.route.distance - trip.metres : 0,
+            to: trip.destination,
+            next: trip.next?.action,
+            zone: trip.request?.to,
             guide: trip.actor ? roomPose(trip.actor.p) : null,
           }
         : null,
-      arrived: meta[arrival?.mi]?.id,
+      arrived: arrival?.room?.key || meta[arrival?.mi]?.id,
       open: world.open(hero.p.x, hero.p.z),
     };
   }

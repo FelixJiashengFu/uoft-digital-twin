@@ -198,8 +198,14 @@ function openWorkspace(name, first, second, fit = true) {
 }
 function buildingActions(mi) {
   if (!meta[mi].cp || !anchors[mi]) return '';
+  const interior=teachingData.buildings.find(b=>b.id===meta[mi].id);
+  const classrooms=interior?`<div class="model-rooms">
+    <p>${interior.legacy?wt('From entrance • pre-renovation model','从门口出发 · 改建前历史示意'):wt('From entrance • illustrated classrooms','从门口出发 · 室内示意')}</p>
+    <div>${interior.floors.flatMap(f=>Object.values(f.rooms).map(n=>
+      `<button type="button" data-class-in="${mi}" data-class-key="${roomKey(interior.code,n)}" data-entry="${interior.code}">${interior.code} ${esc(n)}</button>`)).join('')}</div>
+    </div>`:'';
   return `<div class="action-row"><button class="btn primary" data-action="paths" type="button">${icon('path')}${tr('pathFrom')}</button><button class="btn" data-action="compare" type="button">${icon('compare')}${tr('compare')}</button></div>
-    <div class="action-row"><button class="btn walk-here" type="button" data-walk-to="${mi}">${icon('walk')}${tr('walkTo')}</button></div>`;
+    <div class="action-row"><button class="btn walk-here" type="button" data-walk-to="${mi}">${icon('walk')}${tr('walkTo')}</button></div>${classrooms}`;
 }
 function openTool(name) {
   if (workspace === name) {
@@ -221,6 +227,12 @@ for (const name of ['paths', 'compare']) $('#' + name + 'Btn').addEventListener(
 panelBody.addEventListener('click', (e) => {
   const walk = e.target.closest('[data-walk-to]');
   if (walk) { campusWalk.enter(+walk.dataset.walkTo); return; }
+  const classroom = e.target.closest('[data-class-in]');
+  if (classroom) {
+    const {classIn,classKey,entry} = classroom.dataset;
+    campusWalk.enter(+classIn,classKey,entry);
+    return;
+  }
   const action = e.target.closest('[data-action]');
   if (action) openTool(action.dataset.action);
 });

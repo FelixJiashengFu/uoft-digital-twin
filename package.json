@@ -5,14 +5,19 @@
   "description": "Build and browser-check tools for the U of T St. George digital twin (run with Deno or Node)",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/roof-test.mjs && node tools/paths-test.mjs && node tools/compare-test.mjs && node tools/build-test.mjs && node tools/walk-world-test.mjs",
+    "test": "node tools/roof-test.mjs && node tools/paths-test.mjs && node tools/compare-test.mjs && node tools/build-test.mjs && node tools/walk-world-test.mjs && node tools/teaching-test.mjs",
     "qa": "node tools/qa.mjs && node tools/workspace-test.mjs && node tools/walk-test.mjs",
-    "qa:live": "node tools/walk-test.mjs --live",
+    "qa:live": "node tools/walk-test.mjs --live && node tools/indoor-test.mjs --live --squad --reconnect && node tools/indoor-test.mjs --live --lift && node tools/voice-test.mjs --live",
+    "qa:rooms": "node tools/indoor-test.mjs --squad --reconnect && node tools/indoor-test.mjs --lift && node tools/connection-test.mjs && node tools/voice-test.mjs",
+    "qa:soak": "node tools/room-soak.mjs",
+    "qa:touch": "node tools/touch-test.mjs zh && node tools/touch-test.mjs en",
+    "qa:classrooms": "node tools/classrooms-test.mjs",
     "shots": "node tools/shots.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.49.1",
-    "three": "0.147.0"
+    "three": "0.147.0",
+    "ws": "8.23.1"
   },
-  "version": "2.1.0"
+  "version": "3.0.0"
 }

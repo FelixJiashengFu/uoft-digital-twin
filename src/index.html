@@ -259,6 +259,8 @@ button.lg-item:hover { background: var(--accent-soft); }
 /* @include workspace.css */
 /* @include compare.css */
 /* @include walk.css */
+/* @include indoor.css */
+/* @include social.css */
 </style>
 
 <div id="app">
@@ -2281,8 +2283,7 @@ const qEl = $('#q'), resEl = $('#results');
 let searchIdx = [];
 const normalizeSearch = (s) => s.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f'’·.]/g, '').replace(/[-\s]+/g, ' ').trim();
-// Stable OSM references for course-location shortcuts. A classroom suffix
-// can disambiguate a building, never an indoor route or a verified entrance.
+// Stable OSM references. A known classroom opens its full virtual route.
 const roomBuildings = {
   LM:'w1466900017', BA:'w141691917', SS:'w7948423', UC:'w8032167', CH:'w330718925',
   MP:'w1428103037', MY:'w403302492', ES:'r2152', SF:'w13403180', GB:'r76177',
@@ -2322,9 +2323,12 @@ function runSearch() {
   resList = searchIdx.filter((s) => toks.every((t) => s.text.includes(t)))
     .map((s) => ({ ...s, score: s.rank + (s.text.startsWith(q) ? 30 : (' ' + s.text + ' ').includes(' ' + q + ' ') ? 24 : 0) }))
     .sort((a, b) => b.score - a.score).slice(0, 8);
+  const matchRoom=roomFromText(qEl.value);
+  if(matchRoom) resList.unshift({mi:meta.findIndex(m=>m.id===matchRoom.id),room:matchRoom});
   resSel = 0;
   resEl.hidden = false;
   resEl.innerHTML = resList.length ? resList.map((r, k) => {
+    if(r.room) return `<button type="button" class="result" role="option" tabindex="-1" id="result-${k}" aria-selected="${k===0}" data-k="${k}"><i class="sw" style="background:#137263"></i><span class="nm"><b>${esc(r.room.label)}</b><span>${esc(comparisonName(meta[r.mi]))}</span></span><span class="tag">${r.room.legacy?wt('Historical model','历史示意'):wt('Indoor guide','室内带路')}</span></button>`;
     if (r.poi != null) {
       const P = pois[r.poi], K = POI_KIND[P.k];
       return `<button type="button" class="result" role="option" tabindex="-1" id="result-${k}" aria-selected="${k === 0}" data-k="${k}"><i class="sw" style="background:${K.c}"></i><span class="nm"><b>${esc(P.n)}</b><span>${esc(P.ar || '')}</span></span><span class="tag">${K[lang]}</span></button>`;
@@ -2348,6 +2352,7 @@ function pickResult(k) {
   const r = resList[k];
   if (!r) return;
   stopTour();
+  if(r.room) {dismissSearch();qEl.blur();campusWalk.enter(r.mi,r.room.key);return;}
   if (r.poi != null) selectPoi(r.poi, true); else select(r.mi, true);
   dismissSearch();
   qEl.blur();
@@ -2623,9 +2628,21 @@ $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh
 /* @include scene-detail.js */
 /* @include monuments.js */
 /* @include walk-world.js */
+/* @include teaching.js */
+/* @include chalk.js */
+/* @include lecture.js */
+/* @include architecture.js */
+/* @include indoor-scene.js */
+/* @include indoor-plan.js */
 /* @include walk-actors.js */
 /* @include walk-room.js */
+/* @include walk-voice.js */
+/* @include walk-sound.js */
+/* @include social-data.js */
 /* @include walk-detail.js */
+/* @include park.js */
+/* @include streetcar.js */
+/* @include atmosphere.js */
 /* @include walk-scene.js */
 /* @include walk-ui.js */
 /* @include walk-atlas.js */
@@ -2668,6 +2685,7 @@ function start(saved) {
     window.twin = {
       controls, camera, castRay, frames: 0,
       walk: () => campusWalk.report(),
+      graphics: () => ({...renderer.info.memory,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
       street: () => ({ fading: fadeLayers.length, visible: fadeLayers.filter((f) => f.mesh.visible).length, pois: pois.length, tramStops: (D.tramStops || []).length }),
     };
     if (saved.sel >= 0) select(saved.sel, false); else renderPanel();

@@ -2,6 +2,15 @@
 // with textContent. The game's views are scoped to #walk.
 const wt = (en, zh) => (lang === 'zh' ? zh : en);
 Object.assign(icons, {
+  stamp: 'M5 16h14c0-3-5-2-5-6 0-2 2-3 2-5a4 4 0 1 0-8 0c0 2 2 3 2 5 0 4-5 3-5 6ZM3 16h18v3H3zM5 22h14',
+  sound: 'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
+  group: 'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z',
+  camera: 'M3 6h4l2-3h6l2 3h4v15H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  eye: 'M2 12c4-7 7-8 10-8s6 1 10 8c-4 7-7 8-10 8s-6-1-10-8zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  seat: 'M6 13V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8M3 9v8h18V9M3 14h18M6 17v4m12-4v4',
+  board: 'M3 4h18v13H3zM12 17v4m-4 0h8M7 10h4m3-2h3m-3 4h3',
+  mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0M12 17v5m-3 0h6',
+  cloud: 'M4 18a4 4 0 0 1 1-8 7 7 0 0 1 13-1 5 5 0 1 1 0 10H4Z',
   people:
     'M14 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM16 4a3.5 3.5 0 0 1 0 6.9M17 14c3 0 5 2 5 5v1',
   pin: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
@@ -30,7 +39,7 @@ function walkMarkup() {
     invite = wt('Invite', '邀请');
   const name = wt('Your nickname', '你的昵称'),
     chat = wt('Room chat', '房间聊天');
-  const place = wt('Where to?', '想去哪栋楼？'),
+  const place = wt('Building or classroom', '去哪栋楼或教室？'),
     room = wt('Walk together', '一起走');
   const online = location.protocol !== 'file:' && (walkLocal || location.origin === new URL(walkPublicURL).origin);
   return `
@@ -51,7 +60,15 @@ function walkMarkup() {
             )
             .join('')}
         </div>
-        <label class="w-field"><span>${name}</span><input id="wName" dir="auto" maxlength="18" autocomplete="off" placeholder="${name}" required></label>
+        <div id="wDyes" role="group" aria-label="${wt('Outfit colour', '外套颜色')}">${jacketColours.map((c, i) => `<button type="button" data-dye="${i}" style="--dye:${c || 'linear-gradient(135deg,#ebac51 0 33%,#3073bc 33% 66%,#1b8b75 66%)'}" aria-label="${wt(['Original', 'Lake', 'Cranberry', 'Pine', 'Violet', 'Rust', 'Saffron', 'Midnight'][i], ['原色', '湖蓝', '莓红', '松绿', '紫藤', '橙红', '金黄', '深蓝'][i])}"></button>`).join('')}</div>
+        <div id="wFields">
+          <label class="w-field"><span>${name}</span><input id="wName" dir="auto" maxlength="18" autocomplete="off" placeholder="${name}" required></label>
+          <label class="w-field"><span>${wt('Start at', '出发地点')}</span><select id="wStart">
+            <option value="">${wt('King’s College Circle', '国王学院圈')}</option>
+            ${teachingData.buildings.map((b) => `<option value="${b.code}">${b.code} · ${esc(b.name)}</option>`).join('')}
+            <option value="TRAM">${wt('506 · College Street', '506 · 学院街电车站')}</option>
+          </select></label>
+        </div>
         ${
           online
             ? `<div id="wChoice" role="group" aria-label="${wt('Choose a room', '选择房间')}">
@@ -70,6 +87,8 @@ function walkMarkup() {
     <div id="wGame" hidden>
       <button type="button" id="wRadar" aria-label="${wt('Expand campus map', '展开校园地图')}" title="${wt('Campus map (M)', '校园地图 (M)')}"><canvas id="wPlan" width="320" height="320"></canvas><b>N</b></button>
       <div id="wNear"></div>
+      <div id="wIndoorTag" hidden><b id="wInsideName"></b><span id="wInsideNote"></span></div>
+      <div id="wDoorPrompt" hidden><button type="button" id="wDoorAction"><kbd>F</kbd><span></span>${icon('next')}</button></div>
       <div id="wTop">
         <button id="wDestination" type="button">${icon('pin')}<span>${place}</span>${icon('search')}</button>
         <div id="wTrip" hidden>
@@ -83,6 +102,17 @@ function walkMarkup() {
         ${button('wInvite', 'link', invite, true)}
         ${button('wExit', 'map', map)}
       </div>
+      <div id="wTeamToast" hidden>
+        <span id="wInvitation"></span><button type="button" id="wAccept">${wt('Follow', '跟上')}</button>${button('wIgnore', 'close', wt('Decline', '忽略'))}
+      </div>
+      <div id="wClassTools" hidden>${button('wSeat', 'seat', wt('Choose seat', '选座'), true)}${button('wScreen', 'board', wt('Projector', '投影'), true)}</div>
+      <div id="wFollowers" hidden></div>
+      <div id="wDepart" hidden>
+        <span id="wReadyCount"></span>
+        <button type="button" id="wWaitInvite">${wt('Invite', '邀请朋友')}</button>
+        <button type="button" id="wStartTogether">${icon('play')}${wt('Start walk', '出发')}</button>
+      </div>
+      <button type="button" id="wMic" hidden>${icon('mic')}<span></span></button>
       <div id="wHints"><kbd>WASD</kbd> ${wt('Move', '移动')}<kbd>Shift</kbd> ${wt('Run', '跑步')}<span></span>${wt('Drag to look • Tap to walk', '拖动转向 · 点地面行走')}</div>
       <div id="wStick"><span></span></div>
       <div id="wSocial">
@@ -90,11 +120,84 @@ function walkMarkup() {
         <button type="button" id="wTalk">${icon('chat')}<span>${chat}</span><kbd>Enter</kbd><i hidden></i></button>
       </div>
       <div id="wMoves">
-        ${button('wHelp', 'help', wt('Controls', '操作说明'))}
+        ${button('wTools', 'group', wt('Activities', '互动'), true)}
         ${button('wReset', 'focus', wt('Face forward', '视角回正'))}
         ${button('wWave', 'wave', wave, true)}
         ${button('wRun', 'run', wt('Run', '跑步'))}
       </div>
+      <aside class="w-sheet w-paper" id="wToolsSheet" hidden>
+        <div class="w-heading"><h3>${wt('Activities', '校园互动')}</h3>${close()}</div>
+        <div id="wEmotes">${Object.entries(walkGestures)
+          .map(
+            ([key, g]) => `<button type="button" data-gesture="${key}"><b>${g.icon}</b>${wt(g.en, g.zh)}</button>`,
+          )
+          .join('')}</div>
+        <div id="wToolGrid">
+          ${button('wEye', 'eye', wt('First person', '第一人称'), true)}
+          ${button('wPhoto', 'camera', wt('Photo mode', '合影模式'), true)}
+          ${button('wWeather', 'cloud', wt('Time & weather', '时间与天气'), true)}
+          ${button('wPassport', 'stamp', wt('Campus passport', '校园集章'), true)}
+          ${button('wSound', 'sound', wt('Ambient sound', '环境音效'), true)}
+          ${button('wHelp', 'help', wt('Controls', '操作说明'), true)}
+        </div>
+        <div id="wVoicePanel"></div>
+      </aside>
+      <aside class="w-sheet w-paper" id="wPassportSheet" hidden>
+        <div class="w-heading"><h3>${wt('Campus passport', '校园集章')} <small id="wStampScore"></small></h3>${close()}</div>
+        <p class="w-fine" id="wStampNote"></p>
+        <div id="wStamps"></div>
+        <div id="wStampAction"><div><strong id="wStampName"></strong><small id="wStampHint"></small></div>
+          <button type="button" id="wRally">${wt('Rally here', '约在这里')}</button>
+          <button type="button" id="wStampButton"></button>
+        </div>
+        <button type="button" id="wCard">${icon('camera')}${wt('Save postcard', '保存打卡明信片')}</button>
+      </aside>
+      <aside class="w-sheet w-paper" id="wSeasons" hidden>
+        <div class="w-heading"><h3>${wt('Time & weather', '时间与天气')}</h3>${close()}</div>
+        <div id="wSeasonChoices">${Object.entries(campusWeather)
+          .map(
+            ([id, v]) =>
+              `<button type="button" data-weather="${id}"><i style="--swatch-a:${v.sky};--swatch-b:${v.horizon}"></i>${wt(v.en, v.zh)}</button>`,
+          )
+          .join('')}</div>
+        <p class="w-fine" id="wSeasonInfo"></p>
+      </aside>
+      <aside class="w-sheet w-paper" id="wProjection" hidden>
+        <div class="w-heading"><h3 id="wProjectionTitle"></h3>${close()}</div>
+        <p class="w-fine">${wt('Change the slide for everyone in this classroom.', '换页后，教室里的同伴也会看到新画面。')}</p>
+        <div id="wShowSlide">
+          <button type="button" data-slide="0">${wt('Welcome', '欢迎页')}</button>
+          <button type="button" data-slide="1">${wt('3D model', '三维模型')}</button>
+          <button type="button" data-slide="2">${wt('Group poll', '组队投票')}</button>
+          <button type="button" data-slide="3">${wt('Board', '黑板')}</button>
+        </div>
+        <div id="wBoardBox" hidden>
+          <p class="w-fine">${wt('Use a mouse, touch or pen. Release to share. Your last 28 strokes stay until you leave this classroom or disconnect.', '用鼠标、手指或触控笔画图，松手后同步。每人保留最近 28 笔，离开本教室或掉线后清除自己的笔迹。')}</p>
+          <canvas id="wBoardCanvas" width="1024" height="576" aria-label="${wt('Shared chalkboard • pointer drawing', '共享黑板 · 指针绘图')}"></canvas>
+          <div id="wInkTools">
+            <div id="wPens" role="group" aria-label="${wt('Chalk colour', '粉笔颜色')}"></div>
+            <div><button type="button" data-ink="free">${wt('Draw', '手绘')}</button>
+              <button type="button" data-ink="line">${wt('Line', '直线')}</button>
+              <button type="button" data-ink="hex">${wt('Hexagon', '六边形')}</button></div>
+          </div>
+          <div id="wInkActions">
+            <small id="wInkCount"></small>
+            <button type="button" id="wUndo">${wt('Undo', '撤销')}</button>
+            <button type="button" id="wErase">${wt('Clear mine', '清除我的')}</button>
+            <button type="button" id="wBoardSave">${wt('Save PNG', '保存图片')}</button>
+          </div>
+        </div>
+        <div id="wSlidesInfo"></div>
+        <button class="w-primary" type="button" id="wVisitWinner" hidden></button>
+      </aside>
+      <aside class="w-sheet w-paper" id="wSeats" hidden>
+        <div class="w-heading"><h3 id="wSeatHeading">${wt('Choose seat', '选座')}</h3>${close()}</div>
+        <div id="wScreenEnd">${wt('LECTERN   /   SCREEN', '讲台    /    投影幕')}</div>
+        <div id="wSeatMap"></div>
+        <button type="button" id="wSitBeside" hidden></button>
+        <div id="wSeatKey"><span>${wt('Available', '空座')}</span><span>${wt('Occupied', '已入座')}</span><span>${wt('You', '你的座位')}</span></div>
+        <p id="wOccupied" class="w-fine"></p>
+      </aside>
       <aside class="w-sheet w-paper" id="wAtlas" hidden>
         <div class="w-heading"><h3>${wt('Campus map', '校园地图')}</h3>
           <div>${button('wMapSearch', 'search', wt('Find a building', '找教学楼'), true)}${close()}</div>
@@ -108,12 +211,24 @@ function walkMarkup() {
       <aside class="w-sheet w-paper" id="wPlaces" hidden>
         <div class="w-heading"><h3>${wt('Campus guide', '校园向导')}</h3>${close()}</div>
         <label class="w-filter">${icon('search')}<input type="search" id="wFind" autocomplete="off" aria-label="${place}" placeholder="${wt('Try “LM 162” or “Robarts”', '试试“带我去化学楼”或“LM 162”')}"></label>
+        <div id="wScope"><button type="button" data-scope="all">${wt('All', '全部')}</button><button type="button" data-scope="class">${wt('Classrooms', '教室')}</button><button type="button" data-scope="building">${wt('Buildings', '教学楼')}</button></div>
         <div id="wResults"></div>
-        <p class="w-fine">${wt('Walk to an outdoor stop near the building. Entrances and real-world access are unverified.', '向导会带你走到楼外附近。未核实真实入口和通行条件。')}</p>
+        <p class="w-fine">${wt('Illustrative interiors. LM uses pre-renovation rooms. For the virtual campus only.', '室内为游戏示意场景。LM 使用改建前的教室编号，请勿用于实地导航。')}</p>
+      </aside>
+      <aside class="w-sheet w-paper" id="wFloorSheet" hidden>
+        <div class="w-heading"><h3 id="wFloorTitle"></h3>${close()}</div>
+        <div id="wLevels"></div>
+        <canvas id="wFloorPlan" role="img" aria-label="${wt('Floor plan. Select a classroom below.', '楼层平面图，可从下方选择教室。')}"></canvas>
+        <div id="wFloorRooms"></div>
+        <button id="wToFloor" class="w-primary" type="button" hidden></button>
+        <div id="wFloorActions"><button type="button" id="wToCampus">${icon('back')}${wt('Guide me out', '带我出楼')}</button>
+          <button type="button" id="wAllMap">${icon('map')}${wt('Campus map', '校园地图')}</button></div>
+        <p id="wFloorNote" class="w-fine"></p>
       </aside>
       <aside class="w-sheet w-paper" id="wRoster" hidden>
         <div class="w-heading"><h3>${wt('People here', '同行玩家')}</h3>${close()}</div>
         <div id="wRoomId"></div>
+        <button type="button" id="wGather">${icon('people')}${wt('Invite room to follow', '邀请大家跟我走')}</button>
         <div id="wMembers"></div>
         <button id="wReconnect" type="button" class="w-primary" hidden>${wt('Reconnect', '重新连接')}</button>
         <button id="wCopy" type="button" class="w-primary">${icon('link')}${wt('Copy invite link', '复制邀请链接')}</button>
@@ -122,6 +237,7 @@ function walkMarkup() {
       </aside>
       <aside class="w-sheet w-paper" id="wChat" hidden>
         <div class="w-heading"><h3>${chat}</h3>${close()}</div>
+        <div id="wChannel"><button type="button" data-channel="room" aria-pressed="true">${wt('Room', '全房间')}</button><button type="button" data-channel="near" aria-pressed="false">${wt('Nearby', '附近')}</button></div>
         <p class="w-fine" id="wChatNote">${wt('Visible to everyone here. No chat history for new arrivals.', '房间里的人都能看到。新入场的人看不到之前的消息。')}</p>
         <div id="wLog" role="log" aria-live="polite" aria-relevant="additions"></div>
         <div id="wQuick">${[wt('Hi!', '你好！'), wt('Follow me', '跟我走'), wt('Wait for me!', '等等我！')].map((t) => `<button type="button" data-phrase="${t}">${t}</button>`).join('')}</div>
@@ -133,13 +249,30 @@ function walkMarkup() {
           <dt>W A S D / ↑ ← ↓ →</dt><dd>${wt('Move or use the thumbstick. Tap open ground to walk.', '移动，也可以用摇杆或点击地面行走。')}</dd>
           <dt>Q / E</dt><dd>${wt('Turn the view, or drag to look around. Scroll to zoom.', '转动视角，也可以拖动画面。滚轮可缩放。')}</dd>
           <dt>M</dt><dd>${wt('Open the map, then select a building or meeting point.', '展开小地图，选择一栋楼或一个集合点。')}</dd>
+          <dt>F</dt><dd>${wt('Enter at a marked door or use the lift. Search LM 162 for an indoor walk.', '在带标牌的门口进出楼，或乘坐电梯。搜索 LM 162 可体验室内带路。')}</dd>
+          <dt>V / C / R / P</dt><dd>${wt('Switch camera, choose a seat, open activities or take a group photo.', '切换视角、选座、打开互动面板或合影。')}</dd>
           <dt>Shift / G / Enter</dt><dd>${wt('Run, wave, or chat. Wave near a student for a greeting.', '跑步、挥手、聊天。靠近校园路人挥手，他们也会回应。')}</dd>
           <dt>${wt('Campus guide', '校园向导')}</dt><dd>${wt('Tap an NPC to ask directions, search by building code or tap a facade. Move manually to take over.', '点 NPC 问路、按楼号搜索，或点楼体选目的地。自己移动即可接管方向。')}</dd>
           <dt>${room}</dt><dd>${wt('Open People to meet or follow a friend. Dots on the map show their direction.', '点在线人数，去朋友身边或跟随对方。小地图上的紫色圆点表示队友方向。')}</dd>
         </dl>
-        <p class="w-fine">${wt('Shared scene • October afternoon. Students labelled NPC are simulated.', '统一场景 · 十月午后。标有 NPC 的路人由程序控制。')}</p>
+        <p class="w-fine">${wt('NPCs and streetcars are simulated. Interior routes are for the game only.', '标有 NPC 的路人和电车均由程序模拟。室内路线仅供游戏探索。')}</p>
       </aside>
     </div>
     <div id="wNotice" role="status" hidden></div>
+    <div id="wPhotoUi" hidden>
+      <div class="w-photo-top">${button('wPhotoClose', 'back', wt('Back', '返回'), true)}
+        <span>${wt('Drag to orbit • Only the 3D scene is saved', '拖动环绕镜头 · 仅保存三维场景')}</span>
+      </div>
+      <div id="wTimer" hidden></div>
+      <div class="w-photo-tools">
+        ${button('wFlip', 'swap', wt('Reverse angle', '反转镜头'))}
+        ${button('wPhotoIn', 'plus', tr('zoomIn'))}
+        ${button('wPhotoOut', 'minus', tr('zoomOut'))}
+        ${button('wPhotoPose', 'wave', wt('Pose', '摆个姿势'))}
+        <button id="wDelay" type="button" aria-pressed="false" aria-label="${wt('3 second timer', '倒计时三秒')}">3s</button>
+        ${button('wShutter', 'camera', wt('Save photo', '保存合影'), true)}
+      </div>
+    </div>
+    <div id="wTransition" aria-hidden="true"></div>
     <div id="wCredit"><a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap</a> · ODbL</div>`;
 }

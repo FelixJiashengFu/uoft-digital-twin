@@ -1,32 +1,40 @@
 # U of T Digital Twin · 多伦多大学数字孪生
 
-Explore the St. George campus in 3D. Pick a student, meet friends by King’s College Circle and follow a guide to class. The original map, path previews, time controls and building comparisons are still available.
+Walk through the St. George campus with friends. Pick a Blender character, meet at a landmark, follow a guide into a classroom and sketch on the same blackboard. The map, path previews, daylight controls and building comparisons are available from the same page.
 
-**[Walk together](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1) · [中文联机入口](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh) · [跟向导去化学楼](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&to=w1466900017)**
+**[Walk together](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1) · [中文联机入口](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh) · [从化学楼门口去 LM 162](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=LM&to=LM162) · [乘电梯去 SS 2102](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=SS&to=SS2102)**
 
-[![Two browser sessions walking to Lash Miller with the campus guide](docs/walk-together.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1)
+[![Four players at the back of a virtual classroom in Lash Miller](docs/team-lm.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&start=LM&to=LM162)
+
+**LM 162 is a historical game scene.** The [2023 university project brief, p. 16](https://governingcouncil.utoronto.ca/system/files/agenda-items/20230518_GC_03d.pdf#page=16) describes the old rooms. The [Department of Chemistry's renovation update](https://www.chemistry.utoronto.ca/news/lash-miller-expansion-project-two-years-pictures) describes the removal of the old lecture halls. Use the [room directory](docs/rooms.md) for game destinations. All interiors, entrances and room routes are illustrative. For a real class, confirm the current room with your course and campus signage.
+
+**LM 162 采用改建前的教室编号。** 十栋楼的门厅、走廊、教室、座位和电梯均为游戏场景。实际课程地点请看本学期通知和校内标识。
 
 ## Meet a friend · 一起走
 
-1. Open **Walk together**, pick one of four Blender characters and enter a nickname. Join the public **Plaza**, choose **Create room** for a friend group or select **Walk solo**.
-2. In a room, use **Invite** to copy a link. Friends can open it or enter the ten-character code. Open the player count to **Meet** someone where they are, **Follow** them as they move or **Mute** their messages. The guide is visible to a follower too.
-3. Press **Enter** for text chat and **G** to wave. Use **WASD** or arrows to move, **Shift** to run and **Q/E** or a drag to turn. On touchscreens, move the thumbstick and drag anywhere on the scenery to look around. Tap open ground for point-and-click walking.
-4. Ask a student marked **NPC** for directions, tap a campus building or search by name, address or a supported course code. Press **M** or tap the minimap to plan a walk without leaving your friends. Moving manually pauses the guide. Resume to replan from your new position.
+1. Pick one of four students, a jacket colour, a nickname and a starting point. Choose **Create room** for a friend group, **Plaza** for a public walk or **Walk solo**. If you opened a classroom link and created a new room, invite friends first and click **Start walk** when ready.
+2. Use **Invite** to copy your link. You can also share the ten-character code. Open the player count for **Meet**, **Follow**, **Invite** and **Mute**. Accepting a follow invitation lets you trail your friend across paths, entrances and lift stops. Manual movement takes back control.
+3. Type `LM 162` or `SS 2102` in the guide search. A classroom code routes to the room. A building name takes you to its entrance or an outdoor approach. Press **F** at a marked entrance or lift and **M** for the floor directory or campus map. Tap a door sign to enter with the guide.
+4. Press **C** to choose a seat or sit beside a friend. The projector can present a 3D model, run a next-stop poll or open a private-room blackboard. Draw with a pointer or finger, undo your own work or save the board as a PNG.
+5. Press **Enter** for room or nearby chat, **G** to wave, **R** for activities, **V** for first person and **P** for a photo. Use **WASD** or the arrows to move, **Shift** to run and **Q/E** or drag to turn. Touchscreens have a thumbstick. Tap open ground to walk.
+6. In **Activities**, pick weather, turn on ambient sound or open **Campus passport**. Choose a stop, set it as a meeting point and guide your friends there. A friend-room stamp needs two visitors at that stop. There are eight illustrated stamps and a downloadable postcard.
 
-| [房间聊天与挥手](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh) | [选楼与带路](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&to=w1466900017) |
+| [在 LM 楼前合影](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=LM) | [一起到教室画图](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=LM&to=LM162) |
 | --- | --- |
-| ![Two people chatting before a walk](docs/walk-chat.jpg) | ![Selecting a campus building and previewing the outdoor route](docs/walk-map.jpg) |
-| 点「创建房间」后用「邀请」复制链接。朋友加入后，点在线人数，选择「去身边」或「跟随」。回车发文字，G 挥手。 | 点小地图或按 M 选楼，也可在搜索框输入「带我去化学楼」、LM 162 或 Robarts。向导带你走到楼外。自己移动可接管方向，继续时会重新规划路线。 |
-
-多人模式支持每个房间最多 24 名玩家。公共广场里的人都能看到你的昵称、角色、游戏位置和文字。好友房间凭链接或房间码加入，分享时请留意接收人。昵称未经认证，请别发送个人敏感信息。向导和标有 NPC 的路人不计入在线人数。单人漫游和地图浏览无需联网。
+| ![Four students waving in front of Lash Miller](docs/group-photo.jpg) | ![Classmates using the shared blackboard](docs/team-board.jpg) |
+| 在「一起走」选角色、外套、昵称和出发地点。创建房间后点「邀请」，把链接发给朋友。朋友可以点「跟上」，也可以从在线人数面板选择「去身边」「跟随」。 | 搜索「带我去 LM 162」或点楼层图里的教室。C 选座或起身，点「投影」看模型、投票或一起画图。回车聊天，G 挥手，R 打开互动，V 切视角，P 合影。 |
+| [![Shared activities in the lecture hall](docs/team-stamps.jpg)](docs/rooms.md) | [![An animated 506 streetcar passing College Street](docs/tram.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=TRAM) |
+| 好友房支持组队集章。点「约在这里」发出集合点，至少两人到场后点「盖章」。进度随当前房间共享，支持下载打卡明信片。 | 房主可同步秋日、晚霞、月夜、下雪、下雨和春景。学院街和士巴丹拿道的电车按游戏时间运行。脚步声、雨声和车铃默认关闭。 |
 
 ### Rooms, privacy and routing
 
-Multiplayer is opt-in. Each room has up to 24 live guest connections. Nicknames are unverified. Anyone with a room code or link can join it. Everyone in that room can see new messages, game coordinates, gestures, profile and shared destination. No microphone, camera or device location is needed. The room service stores no chat history. Each browser keeps at most 80 session lines in memory. The invitation code is in the URL fragment. Closing a room removes its active participants as their sockets disconnect.
+Multiplayer is opt-in and supports up to 24 guest connections per room. A link or code grants entry. Nicknames are unverified and a player can move their own character next to another guest. Game positions, profiles, gestures and shared destinations are visible to your room. Room chat goes to everyone there. Nearby chat goes to the same classroom or, in shared spaces, to players within 30 virtual metres on the same level. No chat history is sent on entry. Up to 80 lines remain in the local session. Avoid personal or sensitive information.
 
-The room relay uses [WebSockets with Durable Object hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/). Idle connections carry their last game state in socket attachments. The relay validates message shape, room capacity, movement bounds and rate, but is designed for casual exploration with guests. This is not a verified identity service. The game keeps ambient pedestrians local and lights the shared scene as an October afternoon. Exiting restores your map settings.
+Voice is optional, off by default and limited to six participants in a friend room. Joining requests microphone permission and starts muted. All voice participants can hear an open microphone regardless of in-game distance. WebRTC uses direct audio and a STUN server. This can expose network addresses to participants. Some networks require a relay and may prevent a connection. The game does not record audio, access the camera or request device location. Group photos and postcards are generated locally. Chat, names and invite codes stay out of photo mode.
 
-The guide favours mapped paths and can cross open ground. It checks ground-level building outlines, courtyards, water and tree trunks on a one-metre grid. The endpoint is an outdoor approach. Room numbers help identify a building only. The guide makes no claim about doors, indoor directions, accessibility, legal access or current closures. Shortcuts draw on the [U of T campus code map](https://hcp2010.physics.utoronto.ca/Map_of_Campus.pdf) and existing project aliases. The route is for the virtual campus only.
+The room relay uses [Cloudflare WebSockets and Durable Objects](https://developers.cloudflare.com/durable-objects/best-practices/websockets/). Only active socket attachments carry room state. The last 28 board strokes per author are visible to other visitors to that classroom during the author's stay. Leaving the classroom or disconnecting removes that layer. Closing the last connection clears the room's progress. The invitation code travels in a URL fragment and a WebSocket subprotocol. The relay limits message size and rates, validates floor transitions and settles seat conflicts. The simulation is for casual exploration.
+
+每房最多 24 人。持有邀请链接或房间码的人都可以加入。昵称未经认证，游戏位置、动作和目的地在房间里可见。附近聊天限于同一间教室或同层公共区域 30 米内。好友房语音需主动加入，最多 6 人，默认静音。开麦后语音中的所有人都能听到，点对点连接可能向对方显示网络地址。好友房黑板每人保留最近 28 笔，离开本教室或断线后清除自己的笔迹。请勿分享敏感信息。地图浏览和单人漫游可以离线使用。
 
 ## Explore the map
 
@@ -101,20 +109,21 @@ npm run qa
 npm run shots
 ```
 
-`npm test` checks roof coverage, path connectivity, the simulation, Toronto clock changes, the embedded Blender models, outdoor routes from the meeting point to all 309 campus records and both standalone files. GitHub Pages deploys on pushes to `main` after the map and room checks pass and the committed distribution matches a fresh build.
+`npm test` checks roof coverage, path connectivity, the simulation, Toronto clock changes, the Blender models, outdoor approaches to all 309 campus records, 38 indoor destinations, 3,648 seat locations, transit animation and chalk encoding. GitHub Pages deploys on pushes to `main` after the map and room checks pass and the committed distribution matches a fresh build.
 
 `npm run qa` uses an installed Chrome in an isolated profile. Set `CHROME` to a browser executable if needed. The first suite measures pointer, wheel, pinch and camera behavior. The second loads the HTML offline and checks the new workflows, CSV downloads, view links and responsive controls. Browser screenshots and the camera report go to `qa/`. To check a deployment, pass its URL to `node tools/qa.mjs` and `node tools/workspace-test.mjs` separately.
 
-The third browser suite walks offline, tests the joystick and the expanded map, interrupts a guide and completes a route. `npm run qa:live` opens two isolated browsers on Pages and checks a temporary friend room over the actual network. `node tools/walk-test.mjs --preview` uses the local HTML with the same live relay.
+The third browser suite walks offline, tests the joystick and expanded map and interrupts a guide. `node tools/classrooms-test.mjs` takes a longer offline walk through every classroom and checks graphics cleanup. With the local room service running, `npm run qa:rooms` exercises independent players, lifts, a temporary network stall, reconnect, chalk, seats, sharing and synthetic voice. `npm run qa:soak -- 1200` exercises 24 local sockets for 20 minutes. `npm run qa:live` opens isolated temporary rooms on Pages. The audio test uses Chrome's synthetic capture device.
 
 Deno users can run `deno install --node-modules-dir=auto`, then `deno run -A tools/build.mjs`. Use `deno run -A --unsafe-proto tools/qa.mjs` and `deno run -A --unsafe-proto tools/workspace-test.mjs` for browser checks.
 
 ### Blender sources and local multiplayer
 
-Open [Campus-Cast.blend](assets/Campus-Cast.blend) in Blender 5.2 to edit the cast. The armatures are hidden in the studio view. Unhide a character’s rig to edit its poses. The [game GLB](data/students.glb) has five weighted meshes sharing one 17-bone skeleton, plus Idle, Walk, Run and Wave actions. The browser clones the skeleton per player. Regenerate the GLB and portraits from the source script only if you intend to replace the existing assets.
+Open [Campus-Cast.blend](assets/Campus-Cast.blend) in Blender 5.2 to edit the cast. Unhide a character’s rig to edit poses. The [game GLB](data/students.glb) has five weighted meshes sharing a 17-bone skeleton with Idle, Walk, Run, Wave, Sit, Cheer and Clap actions. The browser clones the skeleton per player. [LM-162.blend](assets/LM-162.blend) contains the editable teaching theatre. Its linked seat meshes are instanced in the browser. Regenerate the models and portraits only if you intend to replace the existing game assets.
 
 ```sh
 blender -b --factory-startup --python tools/avatars.py -- qa --render
+blender -b --factory-startup --python tools/theatre.py -- qa --render
 npm run build
 ```
 
@@ -130,6 +139,10 @@ In `multiplayer/`, run `npm run check`, `npm test -- --run` and `npm run build` 
 | `src/scene-detail.js`, `src/monuments.js` | Procedural details, roof geometry and street objects |
 | `src/workspace.*`, `src/paths.js`, `src/compare.*` | Map controls, URL state, paths and comparison |
 | `src/walk*.js`, `src/walk.css` | Third-person camera, cast, collisions, route guide, live map, chat and rooms |
+| `data/teaching.json`, `src/teaching.js`, `src/indoor*.js` | [Room catalogue](docs/rooms.md), floors, lift, collision plans and indoor routes |
+| `src/architecture.js`, `src/atmosphere.js`, `src/park.js`, `src/streetcar.js` | Facade details, interiors, weather, street furniture and animated streetcars |
+| `src/lecture.js`, `src/chalk.js`, `src/social*.js` | Classroom activities and shared drawing |
+| `tools/theatre.py`, `assets/LM-162.blend` | Lecture theatre source and stage geometry |
 | `tools/avatars.py`, `assets/Campus-Cast.blend` | Blender modelling, rigs and animation sources |
 | `multiplayer/` | Cloudflare room relay and runtime tests |
 | `data/campus.json` | Projected and classified OSM snapshot |

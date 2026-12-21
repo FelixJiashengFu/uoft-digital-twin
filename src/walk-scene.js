@@ -40,7 +40,8 @@ function enterWalkScene(world) {
   controls.pointers.clear();
   controls.mode = null;
   crowns.visible = trunks.visible = contextGroup.visible = true;
-  subwayGroup.visible = false;
+  // Keep the rail beds. updateStreetFade hides schematic subway ribbons at ground level.
+  subwayGroup.visible = true;
   renderer.setPixelRatio(Math.min(saved.ratio, 1.45));
   camera.near = 0.065;
   camera.far = 680;
@@ -68,6 +69,8 @@ function enterWalkScene(world) {
   a.right = a.top = 40;
   a.updateProjectionMatrix();
   const detail = walkSurfaceDetail();
+  const transit = campusTransit(world);
+  const atmosphere = campusAtmosphere(world, bounce, detail);
   const view = { yaw: -0.16, pitch: 0.255, zoom: 4.7 };
   let lastShadow = null,
     dist = 4.7,
@@ -84,7 +87,7 @@ function enterWalkScene(world) {
     camera.setViewOffset(w, h, x, y, w, h);
     camera.updateProjectionMatrix();
   }
-  function follow(p, lobby, dt) {
+  function follow(p, lobby, dt, offset = 0) {
     const focus = controls.target;
     const tall = screenW <= 690 && screenH > screenW * 1.08;
     const yaw = lobby ? -0.16 : view.yaw;
@@ -114,6 +117,10 @@ function enterWalkScene(world) {
     const length = radius * Math.cos(pitch);
     camera.position.set(p.x - Math.sin(yaw) * length, aim + radius * Math.sin(pitch), p.z + Math.cos(yaw) * length);
     camera.lookAt(focus);
+    if (view.first && !lobby) {
+      camera.position.set(p.x, 1.605, p.z);
+      camera.rotation.set(0.155 - view.pitch, -yaw, 0, 'YXZ');
+    }
     camera.updateMatrixWorld();
     detail.update(radius, p);
     bounce.position.copy(focus).add(new THREE.Vector3(-5, 7, 4));
@@ -122,12 +129,16 @@ function enterWalkScene(world) {
       lastShadow = { x: p.x, z: p.z };
       sun.target.position.copy(focus);
       sun.position.copy(focus).addScaledVector(sunDir, 2200);
-      sun.castShadow = true;
+      sun.castShadow = atmosphere.current !== 'rain';
       renderer.shadowMap.needsUpdate = true;
     }
     updateStreetFade(radius);
+    atmosphere.update(p, performance.now());
+    transit.update(p, Date.now() + offset);
   }
   function leave() {
+    atmosphere.dispose();
+    transit.dispose();
     detail.restore();
     scene.remove(bounce, bounce.target);
     controls.enabled = true;
@@ -155,17 +166,41 @@ function enterWalkScene(world) {
     layout();
     dirty = true;
   }
-  return { view, follow, resize, leave };
+  function season(key) {
+    lastShadow = null;
+    atmosphere.set(key);
+  }
+  return {
+    view,
+    follow,
+    resize,
+    leave,
+    season,
+    get weather() {
+      return atmosphere.current;
+    },
+    get tram() {
+      return transit.distance;
+    },
+  };
 }
 
 // A depth-tested trail, white direction marks and a ring at the outdoor stop.
 // Geometry is built once per trip; no mesh allocation in the render loop.
-function walkTrail(route) {
+function walkTrail(route, host = scene, floor = null) {
   const root = new THREE.Group();
   const verts = [],
     arrows = [];
   const path = route.points;
   function quad(buf, a, b, width, y) {
+    if (floor && Math.hypot(b.x - a.x, b.z - a.z) > 0.34) {
+      const middle = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+      quad(buf, a, middle, width, y);
+      quad(buf, middle, b, width, y);
+      return;
+    }
+    const base = floor ? floor.elevation({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }) : 0;
+    y += base;
     const dx = b.x - a.x,
       dz = b.z - a.z,
       scale = width / (Math.hypot(dx, dz) || 1);
@@ -202,7 +237,7 @@ function walkTrail(route) {
       toneMapped: false,
     });
     const mesh = new THREE.Mesh(g, m);
-    mesh.renderOrder = order;
+    mesh.renderOrder = floor ? 6 + order : order;
     root.add(mesh);
   }
   for (let j = 1; j < path.length; j++) quad(verts, path[j - 1], path[j], 0.155, 0.035);
@@ -220,9 +255,9 @@ function walkTrail(route) {
     new THREE.RingGeometry(0.61, 0.76, 42).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: '#f49a34', toneMapped: false }),
   );
-  ring.position.set(goal.x, 0.048, goal.z);
+  ring.position.set(goal.x, (floor?.elevation(goal) || 0) + 0.048, goal.z);
   root.add(ring);
-  scene.add(root);
+  host.add(root);
   return () => {
     root.removeFromParent();
     for (const obj of root.children) {

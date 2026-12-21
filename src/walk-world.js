@@ -95,6 +95,54 @@ function createWalkWorld(data) {
       z = -p.y / 10 + top;
     sweep(x, z, x, z, p.k === 'f' ? 3 : 1.6, 0);
   }
+  // Decorative furniture stays off through paths. Reserve its footprint
+  // before the connectivity pass so characters never walk through a bench.
+  const fittings = [];
+  // The College St stop pole is part of the ground-level transit model.
+  sweep(-8.05 - left, 464.05 + top, -8.05 - left, 464.05 + top, 0.84, 0);
+  function furnish(x, z, angle, kind, spacing) {
+    if (terrain[cell(x, z)] !== 26 || Math.abs(x) > 810 || Math.abs(z) > 925) return;
+    if (fittings.some((v) => (v.x - x) ** 2 + (v.z - z) ** 2 < spacing * spacing)) return;
+    const length = kind === 'bench' ? 0.965 : kind === 'sign' ? 0.475 : 0;
+    const dx = length * Math.cos(angle),
+      dz = -length * Math.sin(angle);
+    for (const t of [-1, 0, 1]) {
+      if (terrain[cell(x + dx * t, z + dz * t)] !== 26) return;
+      for (const dir of [0, 1.5708, 3.14159, 4.712389]) {
+        if (!terrain[cell(x + dx * t + Math.cos(dir), z + dz * t + Math.sin(dir))]) return;
+      }
+    }
+    fittings.push({ x, z, angle, kind });
+    sweep(x - left - dx, z + top - dz, x - left + dx, z + top + dz, kind === 'bench' ? 1.11 : 0.84, 0);
+  }
+  furnish(-11.74, 170.48, 1.19, 'bench', 0);
+  furnish(-5.33, 170.08, -0.64, 'banner', 0);
+  furnish(-14.36, 163.85, 0.92, 'sign', 0);
+  furnish(-4.03, 179, 0.11, 'lamp', 0);
+  let nextFitting = 0;
+  for (const line of data.roads.path || [])
+    eachEdge(line, false, (a, b, c, d) => {
+      const dx = c - a,
+        dz = d - b,
+        len = Math.hypot(dx, dz);
+      if (len < 10) return;
+      for (let f = 5; f < len; f += 27) {
+        const side = (nextFitting++ % 2) * 2 - 1;
+        const x = a + left + (f * dx - 3.16 * side * dz) / len,
+          z = b - top + (f * dz + 3.16 * side * dx) / len;
+        if (Math.hypot(x + 8, z - 174) < 16) continue;
+        const angle = Math.atan2(side * dz, -side * dx);
+        furnish(
+          x,
+          z,
+          angle,
+          ['lamp', 'bench', 'banner', 'lamp', 'bench', 'lamp', 'bin', 'banner', 'lamp', 'sign', 'lamp'][
+            nextFitting % 11
+          ],
+          20,
+        );
+      }
+    });
   for (let i = 0; i < h; i++) terrain[i * w] = terrain[(i + 1) * w - 1] = 0;
   terrain.fill(0, 0, w);
   terrain.fill(0, n - w);
@@ -331,5 +379,19 @@ function createWalkWorld(data) {
     }
     return { points, metres, at, distance: metres.at(-1) };
   }
-  return { spawn, open, wall, sight, visible, move, nearest, approach, route, itinerary, distance, wallDistance };
+  return {
+    spawn,
+    open,
+    wall,
+    sight,
+    visible,
+    move,
+    nearest,
+    approach,
+    route,
+    itinerary,
+    distance,
+    wallDistance,
+    fittings,
+  };
 }

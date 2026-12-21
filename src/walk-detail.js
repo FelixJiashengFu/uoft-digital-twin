@@ -192,5 +192,9 @@ function walkSurfaceDetail() {
     for (const reset of materials) reset();
     for (const t of textures) t.dispose();
   }
-  return { update, restore };
+  function season(name) {
+    leaves.visible = ['autumn', 'sunset', 'night'].includes(name);
+    last = null;
+  }
+  return { update, restore, season };
 }
