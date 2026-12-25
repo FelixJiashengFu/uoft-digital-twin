@@ -119,6 +119,8 @@ function createWalkWorld(data) {
   furnish(-5.33, 170.08, -0.64, 'banner', 0);
   furnish(-14.36, 163.85, 0.92, 'sign', 0);
   furnish(-4.03, 179, 0.11, 'lamp', 0);
+  furnish(-12.6, 176.2, 0.72, 'planter', 0);
+  furnish(-2.2, 166.5, -0.45, 'bikerack', 0);
   let nextFitting = 0;
   for (const line of data.roads.path || [])
     eachEdge(line, false, (a, b, c, d) => {
@@ -126,7 +128,7 @@ function createWalkWorld(data) {
         dz = d - b,
         len = Math.hypot(dx, dz);
       if (len < 10) return;
-      for (let f = 5; f < len; f += 27) {
+      for (let f = 5; f < len; f += 24) {
         const side = (nextFitting++ % 2) * 2 - 1;
         const x = a + left + (f * dx - 3.16 * side * dz) / len,
           z = b - top + (f * dz + 3.16 * side * dx) / len;
@@ -136,10 +138,24 @@ function createWalkWorld(data) {
           x,
           z,
           angle,
-          ['lamp', 'bench', 'banner', 'lamp', 'bench', 'lamp', 'bin', 'banner', 'lamp', 'sign', 'lamp'][
-            nextFitting % 11
-          ],
-          20,
+          [
+            'lamp',
+            'bench',
+            'planter',
+            'banner',
+            'bikerack',
+            'lamp',
+            'bench',
+            'bin',
+            'hydrant',
+            'banner',
+            'planter',
+            'lamp',
+            'sign',
+            'postbox',
+            'lamp',
+          ][nextFitting % 15],
+          18,
         );
       }
     });

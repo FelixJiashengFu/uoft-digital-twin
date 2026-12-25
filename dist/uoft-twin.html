@@ -6929,7 +6929,7 @@ function buildBuildings() {
   });
 }
 
-const winUniforms = { uNight: { value: 0 }, uWin: { value: 1 }, uGlow: { value: 0 } };
+const winUniforms = { uNight: { value: 0 }, uWin: { value: 1 }, uGlow: { value: 0 }, uSnow: { value: 0 } };
 const buildingMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 buildingMat.extensions = { derivatives: true };
 const campusGroup = new THREE.Group(), contextGroup = new THREE.Group();
@@ -7100,6 +7100,8 @@ function updateTrees(p) {
   const key = `${p.mo}-${p.d}`;
   if (key === treeSeason) return;
   treeSeason = key;
+  const md = p.mo * 100 + p.d;
+  winUniforms.uSnow.value = (md >= 1218 || md <= 308) ? 0.45 : 0;
   const [pool, sc] = foliage(p);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
@@ -7139,18 +7141,16 @@ function buildPois() {
   const bronze = lam('#6b5436'), stone = lam('#b8b1a3'), white = lam('#f3f3f0');
   waterMat = lam('#7fb3d5');
   // [geometry, material, scales with the fountain radius]
-  const { standing, equestrian } = createMonumentParts(bx, stone, bronze);
+  const { standing, equestrian, monument, art, plaque, bike, fountainRim, fountainCenter } = createMonumentParts(bx, stone, bronze);
   const PARTS = {
     s: standing, rider: equestrian,
-    a: [[bx(1.3, 0.5, 1.3, 0.25), lam('#b4afa6')], [new THREE.IcosahedronGeometry(0.85, 0).translate(0, 1.4, 0), lam('#8f4d3a')]],
-    m: [[bx(2.2, 0.4, 2.2, 0.2), lam('#a9a59c')], [bx(0.9, 3.2, 0.9, 2.0), lam('#bdb8ad')]],
-    p: [[bx(0.12, 1.0, 0.12, 0.5), lam('#3d3d3b')], [bx(0.75, 0.55, 0.06, 1.15), lam('#2f4b7a')]],
-    g: [[new THREE.TorusGeometry(0.33, 0.035, 6, 18).translate(-0.52, 0.33, 0), white],
-        [new THREE.TorusGeometry(0.33, 0.035, 6, 18).translate(0.52, 0.33, 0), white],
-        [bx(1.0, 0.05, 0.05, 0.62), white], [bx(0.05, 0.4, 0.05, 0.6, -0.25), white], [bx(0.05, 0.45, 0.05, 0.62, 0.4), white]],
-    f: [[new THREE.CylinderGeometry(1, 1.05, 0.5, 28).translate(0, 0.25, 0), stone, true],
-        [new THREE.CircleGeometry(0.88, 28).rotateX(-Math.PI / 2).translate(0, 0.505, 0), waterMat, true],
-        [new THREE.CylinderGeometry(0.1, 0.18, 1.1, 8).translate(0, 0.55, 0), stone]],
+    a: art,
+    m: monument,
+    p: plaque,
+    g: bike,
+    f: [[fountainRim, stone, true],
+        [new THREE.CircleGeometry(0.92, 28).rotateX(-Math.PI / 2).translate(0, 0.505, 0), waterMat, true],
+        [fountainCenter, stone]],
   };
   const o = new THREE.Object3D();
   for (const [k, parts] of Object.entries(PARTS)) {
@@ -7166,7 +7166,9 @@ function buildPois() {
         const R = k === 'f' ? clamp(p.r || 1.8, 1.2, 14) : 1;
         o.position.set(p.x, 0, p.z);
         o.rotation.set(0, (hash(p.id) % 628) / 100, 0);
-        if (radial) o.scale.set(R, 1, R); else o.scale.setScalar(p.s);
+        if (radial) o.scale.set(R, 1, R);
+        else if (k === 'f') o.scale.setScalar(clamp(R * 0.28, 1, 2.1));
+        else o.scale.setScalar(p.s);
         o.updateMatrix();
         im.setMatrixAt(j, o.matrix);
       });
@@ -7181,7 +7183,7 @@ function updateFountains(p) {
   const on = md >= 515 && md < 1015;
   if (String(on) === waterSeason) return;
   waterSeason = String(on);
-  waterMat.color.set(on ? '#7fb3d5' : '#a49e93');
+  waterMat.color.set(on ? '#5ca7d8' : '#a49e93');
   dirty = true;
 }
 
@@ -9147,72 +9149,190 @@ panelBody.addEventListener('change', (e) => {
 // Procedural visual detail only. Keep the footprint, roof, heights, picking mesh
 // and analysis colours intact. No extra scene textures are fetched.
 function installSceneDetail() {
-  // Bake one repeating tile per style. R scales the mapped wall colour, G
-  // adds blue skylight, B masks lit glazing. Mipmaps average the small details
-  // into a stable tone when one storey occupies only a couple of pixels.
+  // Bake crisp 256px repeating tiles per style. R scales the mapped wall/roof colour,
+  // G adds sky-reflection & specular glint, B masks lit night glazing. Mipmaps average
+  // fine masonry and mullions cleanly at overview range.
   function tile(style) {
+    const S = 256;
     const sheet = document.createElement('canvas');
-    sheet.width = sheet.height = 128;
+    sheet.width = sheet.height = S;
     const ctx = sheet.getContext('2d');
+    let seed = 41921 + style * 7919;
+    const rnd = () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
     const rect = (x, y, w, h, c) => {
       ctx.fillStyle = c;
       ctx.fillRect(x, y, w, h);
     };
-    const wall = (v) => 'rgb(' + v + ',0,0)';
-    rect(0, 0, 128, 128, wall(196));
-    if (!style) { // folded roof seams
-      for (let x = 0; x < 128; x += 32) {
-        rect(x, 0, 2, 128, wall(148));
-        rect(x + 2, 0, 1, 128, wall(232));
-      }
-      rect(0, 0, 128, 1, wall(156));
-    } else {
-      const arch = style === 2, modern = style >= 3;
-      if (!modern) {
-        const row = arch ? 12.8 : 4, brick = arch ? 32 : 12.8;
-        for (let i = 0; i * row < 128; i++) {
-          rect(0, i * row, 128, 0.7, wall(148));
-          for (let j = 0; j * brick < 128; j++) {
-            rect((j + (i % 2) * 0.5) * brick, i * row, 0.7, row, wall(152));
-          }
+    const wall = (v) => 'rgb(' + Math.max(0, Math.min(255, Math.round(v))) + ',0,0)';
+
+    if (style === 0) {
+      // Standing-seam pitched roof (copper, slate, zinc) with fine seam highlights and batten courses.
+      rect(0, 0, S, S, wall(196));
+      for (let y = 0; y < S; y += 32) {
+        rect(0, y, S, 2, wall(164));
+        rect(0, y + 2, S, 1, wall(212));
+        for (let x = 0; x < S; x += 32) {
+          rect(x + 2, y + 3, 28, 28, wall(188 + (rnd() - 0.5) * 18));
         }
       }
-      const width = [0, 60, 64, 100, 122][style], x = (128 - width) / 2;
-      const top = [0, 22, 16, 25, 9][style], bottom = modern ? 103 : 99;
-      // Lintel, reveal and projecting sill.
+      for (let x = 0; x < S; x += 32) {
+        rect(x, 0, 3, S, wall(132));
+        rect(x + 3, 0, 2, S, wall(238));
+        rect(x + 5, 0, 1, S, wall(174));
+      }
+    } else if (style === 5) {
+      // Flat roof membrane & gravel ballast panels with subtle tar seams and expansion joints.
+      rect(0, 0, S, S, wall(192));
+      for (let y = 0; y < S; y += 64) {
+        for (let x = 0; x < S; x += 64) {
+          rect(x, y, 64, 64, wall(184 + (rnd() - 0.5) * 20));
+        }
+      }
+      for (let i = 0; i < 480; i++) {
+        const v = 165 + rnd() * 50;
+        rect(rnd() * S, rnd() * S, 2 + rnd() * 3, 2 + rnd() * 3, wall(v));
+      }
+      for (let x = 0; x < S; x += 64) {
+        rect(x, 0, 2, S, wall(148));
+        rect(x + 2, 0, 1, S, wall(214));
+      }
+      for (let y = 0; y < S; y += 64) {
+        rect(0, y, S, 2, wall(150));
+      }
+    } else {
+      const arch = style === 2, modern = style >= 3, glass = style === 4;
+      rect(0, 0, S, S, wall(modern ? 194 : 196));
+
+      if (!modern) {
+        // Staggered brick (style 1) or Romanesque/Gothic ashlar stone courses (style 2).
+        const row = arch ? 24 : 8, brick = arch ? 64 : 24;
+        for (let i = 0; i * row < S; i++) {
+          const y = i * row;
+          for (let j = -1; j * brick < S + brick; j++) {
+            const bx = (j + (i % 2) * 0.5) * brick;
+            const shade = (arch ? 192 : 194) + (rnd() - 0.5) * (arch ? 26 : 30);
+            rect(bx, y, brick, row, wall(shade));
+            rect(bx, y, 1.2, row, wall(arch ? 142 : 148));
+          }
+          rect(0, y, S, arch ? 1.5 : 1.1, wall(arch ? 138 : 144));
+        }
+        // Subtle vertical stone pilaster / quoin framing along bay edges.
+        if (arch) {
+          rect(0, 0, 10, S, wall(212));
+          rect(S - 10, 0, 10, S, wall(212));
+          rect(10, 0, 2, S, wall(146));
+          rect(S - 12, 0, 2, S, wall(146));
+        }
+      } else if (!glass) {
+        // Brutalist / precast concrete vertical fluted fins and spandrel joints.
+        for (let x = 0; x < S; x += 16) {
+          rect(x, 0, 3, S, wall(168));
+          rect(x + 3, 0, 2, S, wall(216));
+        }
+        rect(0, 0, 16, S, wall(208));
+        rect(S - 16, 0, 16, S, wall(208));
+        rect(16, 0, 3, S, wall(132));
+        rect(S - 19, 0, 3, S, wall(132));
+      } else {
+        // Curtain-wall metallic spandrel band and anodized aluminum transom framing.
+        rect(0, 0, S, 34, wall(148));
+        rect(0, 224, S, 32, wall(136));
+        rect(0, 34, S, 3, wall(222));
+        rect(0, 221, S, 3, wall(210));
+      }
+
+      const width = [0, 118, 128, 200, 240][style], x = (S - width) / 2;
+      const top = [0, 44, 34, 48, 22][style], bottom = modern ? 210 : 200;
+
       const opening = (pad, color) => {
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.moveTo(x - pad, bottom);
-        if (arch) ctx.arc(64, top + width / 2, width / 2 + pad, Math.PI, 2 * Math.PI);
-        else { ctx.lineTo(x - pad, top - pad); ctx.lineTo(128 - x + pad, top - pad); }
-        ctx.lineTo(128 - x + pad, bottom);
+        if (arch) ctx.arc(S / 2, top + width / 2, width / 2 + pad, Math.PI, 2 * Math.PI);
+        else {
+          ctx.lineTo(x - pad, top - pad);
+          ctx.lineTo(S - x + pad, top - pad);
+        }
+        ctx.lineTo(S - x + pad, bottom);
         ctx.fill();
       };
-      opening(modern ? 3 : 6, wall(modern ? 118 : 236));
-      opening(2, wall(78));
+
+      // Stone hood/lintel surround + deep reveal shadow.
+      opening(modern ? 6 : 12, wall(modern ? 114 : 238));
+      opening(4, wall(64));
+
+      // Glazing: sky reflection in G channel, night interior luminance mask in B channel.
       const sky = ctx.createLinearGradient(0, top, 0, bottom);
-      sky.addColorStop(0, 'rgb(10,44,130)');
-      sky.addColorStop(0.12, 'rgb(12,164,218)');
-      sky.addColorStop(1, 'rgb(14,36,240)');
+      sky.addColorStop(0, 'rgb(8,52,135)');
+      sky.addColorStop(0.18, glass ? 'rgb(14,205,222)' : 'rgb(12,175,218)');
+      sky.addColorStop(0.55, glass ? 'rgb(18,145,244)' : 'rgb(14,108,238)');
+      sky.addColorStop(1, 'rgb(12,42,248)');
       opening(0, sky);
-      for (const u of (modern ? [0.33, 0.67] : [0.5])) rect(x + u * width - 1, top, 2, bottom - top, wall(118));
-      rect(x, top + (bottom - top) * 0.38, width, 2, wall(105));
-      rect(x - 5, bottom, width + 10, 3, wall(239));
-      rect(x - 5, bottom + 3, width + 10, 2, wall(110));
-      rect(0, 0, 128, 2, wall(142));
-      rect(0, 2, 128, 1, wall(227));
+
+      // Subtle interior Venetian blind / ceiling shadow strip in upper window pane.
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x, bottom);
+      if (arch) ctx.arc(S / 2, top + width / 2, width / 2, Math.PI, 2 * Math.PI);
+      else { ctx.lineTo(x, top); ctx.lineTo(S - x, top); }
+      ctx.lineTo(S - x, bottom);
+      ctx.clip();
+      for (let by = top + 6; by < top + (bottom - top) * 0.28; by += 6) {
+        rect(x, by, width, 2, 'rgba(30,20,10,0.22)');
+      }
+      // Subtle diagonal daylight highlight glint across glass.
+      ctx.fillStyle = 'rgba(0,48,0,0.28)';
+      ctx.beginPath();
+      ctx.moveTo(x + width * 0.12, top);
+      ctx.lineTo(x + width * 0.36, top);
+      ctx.lineTo(x + width * 0.08, bottom);
+      ctx.lineTo(x - width * 0.14, bottom);
+      ctx.fill();
+      ctx.restore();
+
+      // Mullions, transoms, Gothic tracery & sash bars.
+      const mColor = wall(glass ? 132 : modern ? 112 : 216);
+      const cols = glass ? [0.25, 0.5, 0.75] : modern ? [0.33, 0.67] : arch ? [0.33, 0.67] : [0.5];
+      for (const u of cols) rect(x + u * width - 2, top, 4, bottom - top, mColor);
+      rect(x, top + (bottom - top) * (arch ? 0.44 : 0.38), width, 4, wall(modern ? 104 : 185));
+      if (!modern) {
+        rect(x, top + (bottom - top) * 0.7, width, 2, wall(164));
+      }
+      // Keystone / decorative lintel header on brick & stone buildings.
+      if (style === 1) {
+        rect(x - 10, top - 16, width + 20, 12, wall(242));
+        rect(x - 10, top - 4, width + 20, 3, wall(118));
+        rect(S / 2 - 8, top - 18, 16, 16, wall(248));
+      } else if (arch) {
+        ctx.strokeStyle = wall(138);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(S / 2, top + width / 2, width / 2 + 7, Math.PI, 2 * Math.PI);
+        ctx.stroke();
+      }
+      // Projecting window sill & underside drop shadow.
+      rect(x - 10, bottom, width + 20, 7, wall(242));
+      rect(x - 10, bottom + 7, width + 20, 5, wall(102));
+      // Floor-slab stringcourse molding.
+      rect(0, 0, S, 4, wall(136));
+      rect(0, 4, S, 3, wall(232));
     }
+
     const tex = new THREE.CanvasTexture(sheet);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
     return { value: tex };
   }
 
   function facade(m) {
     if (/^(roof|shed|garage|garages|carport|bridge|parking|service|construction|grandstand)$/.test(m.b)) return 0;
     if (m.mat === 'glass') return 4;
-    if (/^(stone|sandstone)$/.test(m.mat) || m.b === 'church' || m.b === 'chapel') return 2;
+    if (/^(stone|sandstone)$/.test(m.mat) || m.b === 'church' || m.b === 'chapel' || /College|Hart House|Soldiers|Legislative/i.test(m.n || '')) return 2;
     if (m.mat === 'brick') return 1;
+    if (/Myhal|Bahen|Donnelly|Goldring|Rotman|Pharmacy/i.test(m.n || '')) return 4;
     if (m.mat === 'concrete' || m.h > 30 || m.b === 'office') return 3;
     return m.c === 'academic' && !m.her ? 3 : 1;
   }
@@ -9222,24 +9342,37 @@ function installSceneDetail() {
     const g = c.mesh.geometry;
     const a = g.attributes.position, n = g.attributes.normal;
     const bay = new THREE.BufferAttribute(new Float32Array(a.count * 4), 4);
+    const roofTop = new THREE.BufferAttribute(new Float32Array(a.count), 1);
     g.setAttribute('bay', bay);
+    g.setAttribute('roofTop', roofTop);
     // walls() emits each quad as two unindexed triangles. Fit complete
     // windows between its corners and complete storeys within each part.
     for (let v = 0; v < a.count;) {
       if (c.roofArr[v] || n.getY(v) !== 0) {
-        if (c.roofArr[v]) for (let j = v; j < v + 3; j++) {
-          const x = a.getX(j), z = a.getZ(j);
-          bay.setXYZW(j, (x + z * 0.28) / 9, (z - x * 0.28) / 9, -1, 0);
+        if (c.roofArr[v]) {
+          const flat = Math.abs(n.getY(v)) > 0.96;
+          for (let j = v; j < v + 3; j++) {
+            const x = a.getX(j), z = a.getZ(j);
+            const sc = flat ? 14 : 9;
+            bay.setXYZW(j, (x + z * 0.28) / sc, (z - x * 0.28) / sc, flat ? -2 : -1, 0);
+            roofTop.setX(j, a.getY(j));
+          }
+        } else {
+          for (let j = v; j < v + 3; j++) roofTop.setX(j, a.getY(j));
         }
         v += 3;
         continue;
       }
-      const m = meta[geo[c.faceArr[v / 3]].m];
+      const part = geo[c.faceArr[v / 3]];
+      const m = meta[part.m];
       const style = facade(m);
       const w = Math.hypot(a.getX(v + 1) - a.getX(v), a.getZ(v + 1) - a.getZ(v));
-      const h = a.getY(v + 2) - a.getY(v);
+      const y0 = a.getY(v), y1 = a.getY(v + 2);
+      const h = y1 - y0;
+      const top = Math.max(y1, part.z[1] / 10);
+      for (let j = v; j < v + 6; j++) roofTop.setX(j, top);
       if (style && h >= 2.5 && w >= 1.7) {
-        const nx = Math.max(1, Math.round(w / (style === 2 ? 3.4 : 3.1)));
+        const nx = Math.max(1, Math.round(w / (style === 2 ? 3.4 : style === 4 ? 2.8 : 3.1)));
         const floor = m.l && m.h / m.l >= 2.5 && m.h / m.l <= 5 ? m.h / m.l : 3.6;
         const ny = Math.max(1, Math.round(h / floor));
         const seed = (hash(m.id) % 967) + (v % 331);
@@ -9254,24 +9387,30 @@ function installSceneDetail() {
     }
   }
 
-  const tiles = { uRoof: tile(0), uBrick: tile(1), uStone: tile(2), uPanel: tile(3), uGlass: tile(4) };
+  const tiles = { uRoof: tile(0), uBrick: tile(1), uStone: tile(2), uPanel: tile(3), uGlass: tile(4), uFlat: tile(5) };
   buildingMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, winUniforms, tiles);
-    const vary = 'varying vec4 vBay; varying float vOcc; varying float vLevel;';
+    const vary = 'varying vec4 vBay; varying float vOcc; varying float vLevel; varying float vTop; varying float vSlope;';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 bay; attribute float occ; ' + vary)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBay = bay; vOcc = occ; vLevel = position.y;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 bay; attribute float occ; attribute float roofTop; ' + vary)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBay = bay; vOcc = occ; vLevel = position.y; vTop = roofTop; vSlope = normal.y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         ${vary}
-        uniform float uNight, uWin, uGlow;
-        uniform sampler2D uRoof, uBrick, uStone, uPanel, uGlass;`)
+        uniform float uNight, uWin, uGlow, uSnow;
+        uniform sampler2D uRoof, uBrick, uStone, uPanel, uGlass, uFlat;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float winLit = 0.0;
+        vec3 winTone = vec3(1.0, 0.76, 0.44);
         if (uWin > 0.5) {
           vec2 uvBay = vBay.xy;
           if (vBay.z < -0.5) {
-            diffuseColor.rgb *= texture2D(uRoof, uvBay).r * 1.26;
+            float roofTex = vBay.z < -1.5 ? texture2D(uFlat, uvBay).r * 1.24 : texture2D(uRoof, uvBay).r * 1.26;
+            diffuseColor.rgb *= roofTex;
+            if (uSnow > 0.01) {
+              float frost = uSnow * smoothstep(0.45, 0.92, vSlope);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.87, 0.91, 0.96), frost * 0.78);
+            }
           } else {
             if (vBay.z > 0.5) {
               vec3 t;
@@ -9281,19 +9420,33 @@ function installSceneDetail() {
               else                   t = texture2D(uGlass, uvBay).rgb;
               vec2 cell = floor(uvBay) + floor(vBay.w + 0.5);
               float rnd = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+              float rnd2 = fract(sin(dot(cell + 17.3, vec2(39.346, 11.135))) * 43758.5453);
               vec2 footprint = fwidth(uvBay);
               float farView = smoothstep(0.22, 0.75, max(footprint.x, footprint.y));
               float glass = mix(0.65 + rnd * 0.65, 1.0, farView);
-              diffuseColor.rgb = diffuseColor.rgb * t.r * 1.3 + vec3(0.105, 0.18, 0.25) * t.g * glass;
+              vec3 skyTint = vBay.z > 3.5 ? vec3(0.14, 0.23, 0.32) : vec3(0.105, 0.18, 0.25);
+              diffuseColor.rgb = diffuseColor.rgb * t.r * 1.3 + skyTint * t.g * glass;
               float occupied = 0.06 + vOcc * 0.85;
               winLit = t.b * mix(step(rnd, occupied), occupied * 0.16, farView);
-              winLit *= mix(0.7, 0.26, smoothstep(0.08, 0.48, max(footprint.x, footprint.y)));
+              winLit *= mix(0.74, 0.26, smoothstep(0.08, 0.48, max(footprint.x, footprint.y)));
+              // Multi-temperature interior lighting: warm tungsten, study cream, cool lab white.
+              vec3 warm = mix(vec3(1.0, 0.66, 0.34), vec3(1.0, 0.86, 0.58), rnd2);
+              vec3 lab = vec3(0.84, 0.92, 1.0);
+              float coolShare = vBay.z > 2.5 ? step(0.66, rnd2) : step(0.88, rnd2);
+              winTone = mix(warm, lab, coolShare * 0.72);
             }
-            diffuseColor.rgb *= 0.68 + 0.32 * smoothstep(0.0, 4.0, vLevel);
+            // Ground-floor architectural plinth & subtle belt-course line.
+            float plinth = 0.68 + 0.32 * smoothstep(0.0, 3.6, vLevel);
+            float belt = 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.28, abs(vLevel - 3.6)));
+            // Roofline parapet/cornice shadow band just below eaves.
+            float belowTop = vTop - vLevel;
+            float cornice = 1.0 - 0.14 * smoothstep(0.75, 0.22, belowTop) * smoothstep(0.0, 0.16, belowTop);
+            float capEdge = 1.0 + 0.08 * (1.0 - smoothstep(0.0, 0.2, belowTop));
+            diffuseColor.rgb *= plinth * belt * cornice * capEdge;
           }
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(1.0, 0.74, 0.42) * winLit * uNight * 1.2;
+        totalEmissiveRadiance += winTone * winLit * uNight * 1.26;
         totalEmissiveRadiance += diffuseColor.rgb * uGlow;`);
   };
 
@@ -9337,8 +9490,8 @@ function installSceneDetail() {
   shadeWalls(true, campusGroup);
   shadeWalls(false, contextGroup);
 
-  // Suggest road lighting at night with one instanced ground layer. These
-  // stylised pools are sampled along road centrelines, not mapped fixtures.
+  // Suggest road lighting at night with one instanced ground layer, plus matching
+  // roadside streetlamp masts visible when zoomed in or walking.
   const pools = [];
   for (const [type, radius, spacing] of [['major', 19, 32], ['minor', 13, 29]]) {
     for (const line of D.roads[type] || []) {
@@ -9349,7 +9502,8 @@ function installSceneDetail() {
         const len = Math.hypot(dx, dz);
         for (; step < len; step += spacing) {
           const offset = ROAD_STYLE[type][1] * 0.78;
-          pools.push([x + (step * dx - offset * dz) / len, z + (step * dz + offset * dx) / len, radius]);
+          const ang = Math.atan2(dx, dz);
+          pools.push([x + (step * dx - offset * dz) / len, z + (step * dz + offset * dx) / len, radius, ang, type === 'major']);
         }
         step -= len;
       }
@@ -9373,9 +9527,13 @@ function installSceneDetail() {
   lights.renderOrder = -1;
   streetGroup.add(lights);
 
+  // Store lamp positions so campus-detail.js can place matching physical streetlamp masts.
+  scene.userData.roadLamps = pools;
+
   scene.onBeforeRender = () => {
     lights.material.opacity = 0.67 * winUniforms.uNight.value * winUniforms.uWin.value;
     lights.visible = lights.material.opacity > 0.005;
+    if (scene.userData.syncDetail) scene.userData.syncDetail();
     // Haze softens distant context without obscuring the model when zoomed out.
     const distance = camera.position.distanceTo(controls.target);
     scene.fog.near = campusWalk.active ? 54 : Math.max(390, distance * 0.76);
@@ -9383,26 +9541,78 @@ function installSceneDetail() {
   };
 
   if (!crowns) return;
-  // Keep all trees instanced and preserve the per-date scales and colours.
-  const canopy = crowns.geometry, p = canopy.attributes.position;
-  const leaf = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const u = 0.97 + 0.13 * Math.sin(49 * x + 17 * y + 21 * z);
-    p.setXYZ(i, x * u, y * u, z * u);
-    const value = 0.86 + 0.27 * y + 0.65 * (u - 1);
-    leaf.setXYZ(i, value, value, value);
+  // Upgrade all 1,802 trees to a sculpted 4-lobe botanical canopy and flared
+  // branched trunk — still just 2 InstancedMesh draw calls across the entire map.
+  {
+    const lobes = [
+      [0, 0.14, 0, 0.78, 0.86, 0.78, 1.04],
+      [0.44, -0.08, 0.24, 0.62, 0.58, 0.62, 0.94],
+      [-0.42, -0.05, 0.28, 0.60, 0.56, 0.60, 0.92],
+      [0.04, -0.10, -0.45, 0.64, 0.60, 0.62, 0.95],
+      [0.12, 0.44, -0.08, 0.52, 0.48, 0.52, 1.08],
+    ];
+    const base = new THREE.IcosahedronGeometry(1, 0);
+    const bp = base.attributes.position;
+    const pos = [], colArr = [];
+    for (const [ox, oy, oz, sx, sy, sz, shade] of lobes) {
+      for (let i = 0; i < bp.count; i++) {
+        const lx = bp.getX(i), ly = bp.getY(i), lz = bp.getZ(i);
+        const jitter = 0.94 + 0.13 * Math.sin(19 * lx + 13 * ly + 17 * lz + ox * 7);
+        const x = ox + lx * sx * jitter;
+        const y = oy + ly * sy * jitter;
+        const z = oz + lz * sz * jitter;
+        pos.push(x, y, z);
+        const dist = Math.hypot(x, y, z);
+        const v = clamp(shade * (0.76 + 0.24 * y + 0.16 * dist), 0.52, 1.18);
+        colArr.push(v, v, v);
+      }
+    }
+    base.dispose();
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    merged.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+    merged.computeVertexNormals();
+    crowns.geometry.dispose();
+    crowns.geometry = merged;
+    crowns.material.vertexColors = true;
+    crowns.material.flatShading = true;
+    crowns.material.needsUpdate = true;
+
+    // Flared trunk with root collar and 3 short upper branches reaching into the canopy.
+    const tPos = [], tNor = [];
+    const addPart = (geom) => {
+      const ng = geom.index ? geom.toNonIndexed() : geom;
+      const p = ng.attributes.position, n = ng.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        tPos.push(p.getX(i), p.getY(i), p.getZ(i));
+        tNor.push(n.getX(i), n.getY(i), n.getZ(i));
+      }
+      geom.dispose();
+      if (ng !== geom) ng.dispose();
+    };
+    addPart(new THREE.CylinderGeometry(0.14, 0.23, 0.92, 6).translate(0, 0.46, 0));
+    addPart(new THREE.CylinderGeometry(0.22, 0.34, 0.24, 6).translate(0, 0.12, 0));
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.094 + 0.3;
+      const limb = new THREE.CylinderGeometry(0.06, 0.11, 0.32, 5);
+      limb.rotateZ(0.55);
+      limb.rotateY(a);
+      limb.translate(Math.cos(a) * 0.1, 0.9, -Math.sin(a) * 0.1);
+      addPart(limb);
+    }
+    const trunkGeom = new THREE.BufferGeometry();
+    trunkGeom.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
+    trunkGeom.setAttribute('normal', new THREE.Float32BufferAttribute(tNor, 3));
+    trunks.geometry.dispose();
+    trunks.geometry = trunkGeom;
   }
-  canopy.setAttribute('color', leaf);
-  canopy.computeVertexNormals();
-  crowns.material.vertexColors = true;
 
   const sheet = document.createElement('canvas');
   sheet.width = sheet.height = 64;
   const ctx = sheet.getContext('2d');
   const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, 'rgba(7,25,35,0.40)');
-  gradient.addColorStop(0.35, 'rgba(7,25,35,0.21)');
+  gradient.addColorStop(0, 'rgba(7,25,35,0.42)');
+  gradient.addColorStop(0.38, 'rgba(7,25,35,0.22)');
   gradient.addColorStop(1, 'rgba(7,25,35,0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 64, 64);
@@ -9410,7 +9620,7 @@ function installSceneDetail() {
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sheet), transparent: true, depthWrite: false }), crowns.count);
   const matrix = new THREE.Matrix4();
   crowns.userData.base.forEach(({ R, x, z }, i) => {
-    matrix.makeScale(R, 1, R).setPosition(x, 0, z);
+    matrix.makeScale(R * 1.1, 1, R * 1.1).setPosition(x, 0, z);
     shade.setMatrixAt(i, matrix);
   });
   shade.renderOrder = -2;
@@ -9467,8 +9677,9 @@ function gableRoof(g, outer, holes, eave, peak) {
   });
 }
 
-// Generic low-poly map symbols. Each silhouette uses just two instanced
-// draws across the map, one for the stepped plinth and one for the bronze.
+// Sculpted low-poly map symbols for U of T's statues, monuments, Ontario
+// Heritage plaques, public art, ghost bikes and tiered stone fountains.
+// Every category stays batched in just a few instanced draws across the map.
 function createMonumentParts(bx, stone, bronze) {
   function merge(shapes) {
     const position = [], normal = [];
@@ -9483,33 +9694,47 @@ function createMonumentParts(bx, stone, bronze) {
     return geom;
   }
   function oval(x, y, z, w, h, d, tilt = 0) {
-    return new THREE.SphereGeometry(1, 8, 6).scale(w, h, d).rotateZ(tilt).translate(x, y, z);
+    return new THREE.SphereGeometry(1, 9, 7).scale(w, h, d).rotateZ(tilt).translate(x, y, z);
   }
   function taper(start, end, r0, r1 = r0) {
     const a = new THREE.Vector3(...start), b = new THREE.Vector3(...end);
     const direction = b.clone().sub(a);
-    const tube = new THREE.CylinderGeometry(r1, r0, direction.length(), 7);
+    const tube = new THREE.CylinderGeometry(r1, r0, direction.length(), 8);
     tube.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()));
     const mid = a.lerp(b, 0.5);
     return tube.translate(mid.x, mid.y, mid.z);
   }
   function pedestal(w, h, d) {
-    return merge([
-      bx(w + 0.7, 0.2, d + 0.7, 0.1),
-      bx(w + 0.4, 0.18, d + 0.4, 0.29),
-      bx(w + 0.16, 0.12, d + 0.16, 0.44),
-      bx(w, h - 0.75, d, (h + 0.25) / 2),
-      bx(w + 0.1, 0.1, d + 0.1, h - 0.2),
-      bx(w + 0.32, 0.15, d + 0.32, h - 0.075),
-    ]);
+    const parts = [
+      bx(w + 0.9, 0.16, d + 0.9, 0.08),
+      bx(w + 0.62, 0.18, d + 0.62, 0.25),
+      bx(w + 0.36, 0.16, d + 0.36, 0.42),
+      bx(w + 0.14, 0.12, d + 0.14, 0.56),
+      bx(w, h - 0.88, d, (h + 0.34) / 2),
+      bx(w + 0.14, 0.1, d + 0.14, h - 0.22),
+      bx(w + 0.36, 0.16, d + 0.36, h - 0.08),
+    ];
+    // Four corner granite bollards flanking the stepped plinth.
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        parts.push(
+          new THREE.CylinderGeometry(0.08, 0.11, 0.68, 7).translate(sx * (w * 0.5 + 0.42), 0.34, sz * (d * 0.5 + 0.42)),
+          oval(sx * (w * 0.5 + 0.42), 0.72, sz * (d * 0.5 + 0.42), 0.1, 0.1, 0.1),
+        );
+      }
+    }
+    return merge(parts);
   }
   const figure = [
-    bx(0.74, 0.47, 0.04, 1.46).translate(0, 0, 0.55),
-    bx(0.74, 0.47, 0.04, 1.46).translate(0, 0, -0.55),
-    bx(1.16, 0.1, 0.92, 2.49),
-    // Flared coat, shoulders, collar and unmodelled head.
-    new THREE.CylinderGeometry(0.39, 0.52, 0.95, 9).scale(1, 1, 0.72).translate(0, 3.76, 0),
-    oval(0, 4.42, 0, 0.47, 0.51, 0.31),
+    // Front & rear inscribed bronze dedication tablets + laurel frieze trim.
+    bx(0.76, 0.5, 0.05, 1.48).translate(0, 0, 0.56),
+    bx(0.76, 0.5, 0.05, 1.48).translate(0, 0, -0.56),
+    bx(0.86, 0.06, 0.08, 1.76).translate(0, 0, 0.56),
+    bx(0.86, 0.06, 0.08, 1.2).translate(0, 0, 0.56),
+    bx(1.18, 0.12, 0.94, 2.5),
+    // Flared coat, draped cloak, shoulders, collar, sculpted head & plinth scroll.
+    new THREE.CylinderGeometry(0.39, 0.54, 0.98, 10).scale(1, 1, 0.74).translate(0, 3.76, 0),
+    oval(0, 4.42, 0, 0.48, 0.51, 0.32),
     taper([0, 4.75, 0], [0, 5.04, 0], 0.2, 0.15),
     oval(0, 5.2, 0.045, 0.23, 0.31, 0.24),
     taper([-0.42, 4.65, 0], [-0.55, 4.13, 0], 0.17, 0.14),
@@ -9518,6 +9743,8 @@ function createMonumentParts(bx, stone, bronze) {
     taper([0.42, 4.65, 0], [0.54, 4.1, 0], 0.17, 0.13),
     taper([0.54, 4.1, 0], [0.47, 3.61, 0.17], 0.13, 0.09),
     oval(0.47, 3.58, 0.17, 0.09, 0.15, 0.1),
+    // Bronze scroll held in right hand.
+    taper([0.46, 3.44, 0.22], [0.56, 3.82, 0.25], 0.055, 0.055),
   ];
   for (const s of [-1, 1]) {
     figure.push(
@@ -9528,7 +9755,7 @@ function createMonumentParts(bx, stone, bronze) {
   }
 
   const mounted = [
-    bx(3.16, 0.1, 1.14, 1.93),
+    bx(3.18, 0.12, 1.16, 1.94),
     // Barrel, rump, chest, neck, poll and muzzle.
     oval(-0.12, 3.23, 0, 1.06, 0.46, 0.39),
     oval(-0.88, 3.24, 0, 0.51, 0.5, 0.41),
@@ -9554,7 +9781,7 @@ function createMonumentParts(bx, stone, bronze) {
     const hindHock = [-1.06, 2.6, z], foreKnee = [0.76 + 0.13 * s, 2.55, z];
     const hindFoot = [-0.94 + 0.24 * s, 2.07, z], foreFoot = [0.72 + 0.35 * s, 2.07, z];
     mounted.push(
-      bx(1.0, 0.46, 0.04, 1.05).translate(0, 0, s * 0.63),
+      bx(1.12, 0.5, 0.05, 1.05).translate(0, 0, s * 0.64),
       taper([1.06, 4.29, s * 0.11], [1.1, 4.59, s * 0.14], 0.086, 0.01),
       taper([-0.91, 3.24, z], [-0.74, 2.88, z], 0.25, 0.16),
       taper([-0.74, 2.91, z], hindHock, 0.16, 0.095),
@@ -9573,9 +9800,1245 @@ function createMonumentParts(bx, stone, bronze) {
       taper([0.31, 4.13, s * 0.18], [1.45, 3.91, s * 0.14], 0.019),
     );
   }
+
+  // Sculpted granite cenotaph / obelisk monument (`m`) with stepped plinth & bronze wreath.
+  const monumentStone = merge([
+    bx(2.6, 0.22, 2.6, 0.11),
+    bx(2.05, 0.24, 2.05, 0.34),
+    bx(1.45, 0.34, 1.45, 0.63),
+    new THREE.CylinderGeometry(0.36, 0.56, 2.95, 4).rotateY(Math.PI / 4).translate(0, 2.27, 0),
+    new THREE.ConeGeometry(0.36, 0.58, 4).rotateY(Math.PI / 4).translate(0, 4.03, 0),
+  ]);
+  const monumentBronze = merge([
+    bx(0.72, 0.44, 0.06, 1.42).translate(0, 0, 0.45),
+    bx(0.72, 0.44, 0.06, 1.42).translate(0, 0, -0.45),
+    new THREE.TorusGeometry(0.24, 0.055, 6, 14).translate(0, 2.35, 0.4),
+  ]);
+
+  // Modernist Corten-steel interlocking arch & ring public art (`a`) on beveled granite plinth.
+  const artPlinth = merge([
+    bx(1.65, 0.24, 1.65, 0.12),
+    bx(1.25, 0.36, 1.25, 0.42),
+  ]);
+  const artSculpture = merge([
+    new THREE.TorusGeometry(0.72, 0.13, 8, 22).rotateY(0.4).translate(0, 1.38, 0),
+    new THREE.TorusGeometry(0.56, 0.1, 8, 20).rotateX(1.1).rotateY(-0.5).translate(0.18, 1.56, 0.08),
+    taper([-0.42, 0.6, -0.18], [0.36, 2.18, 0.16], 0.1, 0.07),
+  ]);
+
+  // Authentic Ontario Heritage Trust blue-and-gold crested plaque (`p`) on fluted cast-iron post.
+  const plaquePost = merge([
+    new THREE.CylinderGeometry(0.14, 0.19, 0.18, 8).translate(0, 0.09, 0),
+    new THREE.CylinderGeometry(0.055, 0.075, 1.12, 8).translate(0, 0.68, 0),
+    bx(0.92, 0.64, 0.08, 1.44),
+    new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12).rotateX(Math.PI / 2).translate(0, 1.76, 0),
+  ]);
+  const plaqueFace = merge([
+    bx(0.84, 0.56, 0.095, 1.44),
+  ]);
+  const plaqueGold = merge([
+    bx(0.88, 0.04, 0.105, 1.72),
+    bx(0.88, 0.04, 0.105, 1.16),
+    bx(0.04, 0.6, 0.105, 1.44, -0.42),
+    bx(0.04, 0.6, 0.105, 1.44, 0.42),
+    oval(0, 1.76, 0, 0.11, 0.11, 0.06),
+  ]);
+
+  // Detailed all-white memorial ghost bike (`g`) with diamond frame, spokes, handlebars & basket.
+  const bikeParts = [
+    new THREE.TorusGeometry(0.33, 0.032, 7, 20).translate(-0.52, 0.34, 0),
+    new THREE.TorusGeometry(0.33, 0.032, 7, 20).translate(0.52, 0.34, 0),
+    // Diamond frame tubes, fork, seatstay, chainstay, handlebars & saddle.
+    taper([-0.52, 0.34, 0], [-0.05, 0.34, 0], 0.024),
+    taper([-0.05, 0.34, 0], [-0.24, 0.84, 0], 0.026),
+    taper([-0.52, 0.34, 0], [-0.24, 0.82, 0], 0.02),
+    taper([-0.24, 0.82, 0], [0.34, 0.82, 0], 0.026),
+    taper([-0.05, 0.34, 0], [0.34, 0.8, 0], 0.026),
+    taper([0.52, 0.34, 0], [0.32, 0.96, 0], 0.025),
+    taper([0.32, 0.96, -0.22], [0.32, 0.96, 0.22], 0.022),
+    bx(0.24, 0.06, 0.14, 0.89, -0.25),
+    bx(0.22, 0.18, 0.26, 0.78, 0.48),
+  ];
+  for (const wx of [-0.52, 0.52]) {
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 4;
+      bikeParts.push(
+        taper(
+          [wx - Math.cos(a) * 0.31, 0.34 - Math.sin(a) * 0.31, 0],
+          [wx + Math.cos(a) * 0.31, 0.34 + Math.sin(a) * 0.31, 0],
+          0.01,
+        ),
+      );
+    }
+  }
+
+  // Sculpted 3-tier carved stone fountain (`f`) — radial rim keeps top at y=0.46 so water disc at y=0.505 shines cleanly inside!
+  const fountainRim = merge([
+    new THREE.CylinderGeometry(1.06, 1.1, 0.16, 28).translate(0, 0.08, 0),
+    new THREE.CylinderGeometry(1.0, 1.04, 0.32, 28).translate(0, 0.3, 0),
+    new THREE.TorusGeometry(0.98, 0.085, 8, 28).rotateX(Math.PI / 2).translate(0, 0.53, 0),
+  ]);
+  const fountainCenter = merge([
+    new THREE.CylinderGeometry(0.32, 0.44, 0.42, 12).translate(0, 0.62, 0),
+    new THREE.CylinderGeometry(0.16, 0.24, 0.62, 10).translate(0, 1.05, 0),
+    new THREE.CylinderGeometry(0.58, 0.24, 0.18, 16).translate(0, 1.24, 0),
+    new THREE.CylinderGeometry(0.11, 0.14, 0.48, 10).translate(0, 1.54, 0),
+    new THREE.CylinderGeometry(0.34, 0.14, 0.14, 14).translate(0, 1.72, 0),
+    oval(0, 1.88, 0, 0.14, 0.18, 0.14),
+  ]);
+
   return {
     standing: [[pedestal(1.25, 2.44, 1.08), stone], [merge(figure), bronze]],
     equestrian: [[pedestal(3.14, 1.88, 1.24), stone], [merge(mounted), bronze]],
+    monument: [[monumentStone, stone], [monumentBronze, bronze]],
+    art: [[artPlinth, stone], [artSculpture, new THREE.MeshLambertMaterial({ color: '#9c4c36' })]],
+    plaque: [
+      [plaquePost, new THREE.MeshLambertMaterial({ color: '#273832' })],
+      [plaqueFace, new THREE.MeshLambertMaterial({ color: '#1b4172' })],
+      [plaqueGold, new THREE.MeshLambertMaterial({ color: '#dfba62' })],
+    ],
+    bike: [[merge(bikeParts), new THREE.MeshLambertMaterial({ color: '#f3f3f0' })]],
+    fountainRim,
+    fountainCenter,
+  };
+}
+
+// Architectural campus-wide detail layer: procedural flat-roof mechanicals &
+// parapets, handcrafted U of T landmark crowns (Convocation Hall, Soldiers'
+// Tower, Burton Tower observatory domes, University College, Robarts Library,
+// Ontario Legislative Building, Hart House, Lash Miller stacks, King's College
+// Circle, Varsity field), TTC streetcar shelters & subway entrance pavilions,
+// intersection traffic signals, roadside streetlamps, and St. George St food
+// trucks. All geometry is batched into a handful of draw calls with zero CDN.
+function installCampusDetail() {
+  const dummy = new THREE.Object3D();
+  const unitBox = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  const unitCyl8 = new THREE.CylinderGeometry(1, 1, 1, 8).toNonIndexed();
+  const unitCyl14 = new THREE.CylinderGeometry(1, 1, 1, 14).toNonIndexed();
+  const unitCone = new THREE.ConeGeometry(1, 1, 8).toNonIndexed();
+  const unitDome = new THREE.SphereGeometry(1, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.52).toNonIndexed();
+  const unitSphere = new THREE.SphereGeometry(1, 10, 7).toNonIndexed();
+
+  // Lightweight static geometry batcher emitting 1 shaded + 1 emissive draw call.
+  function batcher(host, { cast = true, receive = true } = {}) {
+    const sPos = [], sNor = [], sCol = [];
+    const ePos = [], eCol = [];
+    const v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
+    const nm = new THREE.Matrix3();
+
+    function push(geom, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, emissive = false) {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(rx, ry, rz, 'YXZ');
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      nm.getNormalMatrix(dummy.matrix);
+      c.set(color);
+      const p = geom.attributes.position, nor = geom.attributes.normal;
+      if (emissive) {
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(dummy.matrix);
+          ePos.push(v.x, v.y, v.z);
+          eCol.push(c.r, c.g, c.b);
+        }
+      } else {
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(dummy.matrix);
+          n.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
+          sPos.push(v.x, v.y, v.z);
+          sNor.push(n.x, n.y, n.z);
+          const ao = 0.88 + 0.14 * Math.max(-0.5, n.y);
+          sCol.push(c.r * ao, c.g * ao, c.b * ao);
+        }
+      }
+    }
+    const box = (col, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0, em = false) =>
+      push(unitBox, col, x, y, z, w, h, d, rx, ry, rz, em);
+    const cyl = (col, x, y, z, r, h, ry = 0, rx = 0, rz = 0, em = false, hi = false) =>
+      push(hi ? unitCyl14 : unitCyl8, col, x, y, z, r, h, r, rx, ry, rz, em);
+    const cone = (col, x, y, z, r, h, ry = 0, em = false) =>
+      push(unitCone, col, x, y, z, r, h, r, 0, ry, 0, em);
+    const dome = (col, x, y, z, rx, ry, rz, yaw = 0, em = false) =>
+      push(unitDome, col, x, y, z, rx, ry, rz, 0, yaw, 0, em);
+    const ball = (col, x, y, z, r, em = false) =>
+      push(unitSphere, col, x, y, z, r, r, r, 0, 0, 0, em);
+    const bar = (col, a, b, w, d = w, em = false) => {
+      const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+      const dir = vb.clone().sub(va);
+      const len = dir.length();
+      if (len < 1e-4) return;
+      const mid = va.add(vb).multiplyScalar(0.5);
+      dummy.position.copy(mid);
+      dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      dummy.scale.set(w, len, d);
+      dummy.updateMatrix();
+      nm.getNormalMatrix(dummy.matrix);
+      c.set(col);
+      const p = unitBox.attributes.position, nor = unitBox.attributes.normal;
+      if (em) {
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(dummy.matrix);
+          ePos.push(v.x, v.y, v.z);
+          eCol.push(c.r, c.g, c.b);
+        }
+      } else {
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(dummy.matrix);
+          n.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
+          sPos.push(v.x, v.y, v.z);
+          sNor.push(n.x, n.y, n.z);
+          const ao = 0.88 + 0.14 * Math.max(-0.5, n.y);
+          sCol.push(c.r * ao, c.g * ao, c.b * ao);
+        }
+      }
+    };
+
+    // Local frame helper rotated by yaw around (ox, oy, oz).
+    function local(ox, oy, oz, yaw = 0) {
+      const ca = Math.cos(yaw), sa = Math.sin(yaw);
+      const tf = (lx, ly, lz) => [ox + lx * ca + lz * sa, oy + ly, oz - lx * sa + lz * ca];
+      return {
+        box: (col, lx, ly, lz, w, h, d, lry = 0, rx = 0, rz = 0, em = false) => {
+          const [wx, wy, wz] = tf(lx, ly, lz);
+          box(col, wx, wy, wz, w, h, d, yaw + lry, rx, rz, em);
+        },
+        cyl: (col, lx, ly, lz, r, h, lry = 0, rx = 0, rz = 0, em = false, hi = false) => {
+          const [wx, wy, wz] = tf(lx, ly, lz);
+          cyl(col, wx, wy, wz, r, h, yaw + lry, rx, rz, em, hi);
+        },
+        cone: (col, lx, ly, lz, r, h, lry = 0, em = false) => {
+          const [wx, wy, wz] = tf(lx, ly, lz);
+          cone(col, wx, wy, wz, r, h, yaw + lry, em);
+        },
+        dome: (col, lx, ly, lz, rx, ry, rz, lry = 0, em = false) => {
+          const [wx, wy, wz] = tf(lx, ly, lz);
+          dome(col, wx, wy, wz, rx, ry, rz, yaw + lry, em);
+        },
+        ball: (col, lx, ly, lz, r, em = false) => {
+          const [wx, wy, wz] = tf(lx, ly, lz);
+          ball(col, wx, wy, wz, r, em);
+        },
+      };
+    }
+
+    function commit(nightOnlyEmissive = false) {
+      let solid = null, glow = null;
+      if (sPos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(sNor, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(sCol, 3));
+        g.computeBoundingSphere();
+        solid = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        solid.castShadow = cast;
+        solid.receiveShadow = receive;
+        host.add(solid);
+      }
+      if (ePos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(ePos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(eCol, 3));
+        g.computeBoundingSphere();
+        glow = new THREE.Mesh(
+          g,
+          new THREE.MeshBasicMaterial({
+            vertexColors: true,
+            toneMapped: false,
+            transparent: nightOnlyEmissive,
+            opacity: nightOnlyEmissive ? 0 : 1,
+          }),
+        );
+        host.add(glow);
+      }
+      return { solid, glow };
+    }
+    return { box, cyl, cone, dome, ball, bar, local, commit };
+  }
+
+  // Polygon helpers for flat-roof geometry placement (guaranteed inside polygon!).
+  function polyAreaCentroid(ring) {
+    let a = 0, cx = 0, cz = 0;
+    const n = ring.length;
+    for (let i = 0; i < n; i += 2) {
+      const j = (i + 2) % n;
+      const x0 = ring[i] / 10, z0 = -ring[i + 1] / 10;
+      const x1 = ring[j] / 10, z1 = -ring[j + 1] / 10;
+      const cr = x0 * z1 - x1 * z0;
+      a += cr;
+      cx += (x0 + x1) * cr;
+      cz += (z0 + z1) * cr;
+    }
+    a *= 0.5;
+    if (Math.abs(a) < 1e-4) return null;
+    return { area: Math.abs(a), cx: cx / (6 * a), cz: cz / (6 * a) };
+  }
+  function pointInRing(x, z, ring) {
+    let hit = false;
+    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+      const xi = ring[i] / 10, zi = -ring[i + 1] / 10;
+      const xj = ring[j] / 10, zj = -ring[j + 1] / 10;
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit;
+    }
+    return hit;
+  }
+  function minEdgeDist(x, z, rings) {
+    let best = Infinity;
+    for (const r of rings) {
+      for (let i = 0; i < r.length; i += 2) {
+        const j = (i + 2) % r.length;
+        const x0 = r[i] / 10, z0 = -r[i + 1] / 10;
+        const x1 = r[j] / 10, z1 = -r[j + 1] / 10;
+        const dx = x1 - x0, dz = z1 - z0;
+        const t = clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+        best = Math.min(best, Math.hypot(x - (x0 + t * dx), z - (z0 + t * dz)));
+      }
+    }
+    return best;
+  }
+  function dominantAngle(ring) {
+    let bestLen = 0, bestAng = -0.28;
+    for (let i = 0; i < ring.length; i += 2) {
+      const j = (i + 2) % ring.length;
+      const dx = ring[j] / 10 - ring[i] / 10, dz = -ring[j + 1] / 10 + ring[i + 1] / 10;
+      const len = Math.hypot(dx, dz);
+      if (len > bestLen) {
+        bestLen = len;
+        bestAng = Math.atan2(dx, dz);
+      }
+    }
+    return bestAng;
+  }
+
+  // Deterministic RNG seeded per object.
+  function mkRng(s) {
+    let st = (s >>> 0) || 1;
+    return () => {
+      st = (Math.imul(1664525, st) + 1013904223) >>> 0;
+      return st / 4294967296;
+    };
+  }
+
+  // =========================================================================
+  // 1. PROCEDURAL FLAT-ROOF ARCHITECTURE (Campus + Major Context Buildings)
+  // =========================================================================
+  const campusRoofGroup = new THREE.Group();
+  const contextRoofGroup = new THREE.Group();
+  campusGroup.add(campusRoofGroup);
+  contextGroup.add(contextRoofGroup);
+  const cRoof = batcher(campusRoofGroup, { cast: true, receive: true });
+  const xRoof = batcher(contextRoofGroup, { cast: false, receive: true });
+
+  // Identify buildings that receive bespoke landmark crowns (skip generic roof clutter on their top decks).
+  const skipGenericRoof = new Set(['w28822997', 'w330718925', 'w1428103037', 'w7991747', 'w15089986']);
+  const labExhaustIds = new Set(['w1466900017', 'w23433615', 'w988615299', 'r2152']);
+  const greenRoofIds = new Set(['r2152', 'w403302492', 'w141691917']);
+
+  // Helper: check if a higher part of the same building covers (x, z, y) so we never poke into upper stories!
+  const partsByMeta = new Map();
+  for (const g of geo) {
+    if (g.x) continue;
+    if (!partsByMeta.has(g.m)) partsByMeta.set(g.m, []);
+    partsByMeta.get(g.m).push(g);
+  }
+  function isCoveredBySibling(g, x, z, y) {
+    for (const o of partsByMeta.get(g.m) || []) {
+      if (o === g || o.z[1] / 10 <= y + 0.4) continue;
+      if (pointInRing(x, z, o.o) && !(o.h || []).some((h) => pointInRing(x, z, h))) return true;
+    }
+    return false;
+  }
+
+  for (let gi = 0; gi < geo.length; gi++) {
+    const g = geo[gi];
+    if (g.x || g.s || g.z[2] > g.z[1] + 2) continue;
+    const m = meta[g.m];
+    const y = g.z[1] / 10;
+    if (y < 4.5) continue;
+    const info = polyAreaCentroid(g.o);
+    if (!info) continue;
+    const isCampus = !!m.cp;
+    if (isCampus && info.area < 75) continue;
+    if (!isCampus && info.area < 210) continue;
+
+    const B = isCampus ? cRoof : xRoof;
+    const rings = [g.o, ...(g.h || [])];
+
+    // Parapet coping rim around campus flat roofs (gives clean architectural depth).
+    if (isCampus && info.area >= 90 && !skipGenericRoof.has(m.id)) {
+      const coping = m.mat === 'stone' || m.mat === 'sandstone' ? '#cfc4ae' : '#9b9a94';
+      const rimH = y > 16 ? 0.65 : 0.48;
+      const r = g.o;
+      for (let i = 0; i < r.length; i += 2) {
+        const j = (i + 2) % r.length;
+        const x0 = r[i] / 10, z0 = -r[i + 1] / 10;
+        const x1 = r[j] / 10, z1 = -r[j + 1] / 10;
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        if (len < 1.2) continue;
+        const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+        if (isCoveredBySibling(g, mx, mz, y)) continue;
+        const ang = Math.atan2(x1 - x0, z1 - z0);
+        B.box(coping, mx, y + rimH * 0.5, mz, 0.34, rimH, len + 0.28, ang);
+      }
+    }
+
+    if (skipGenericRoof.has(m.id)) continue;
+
+    const rng = mkRng(hash(m.id) + gi * 131);
+    const yaw = dominantAngle(g.o);
+    const { cx, cz } = info;
+    const valid = (x, z, margin) =>
+      pointInRing(x, z, g.o) &&
+      !(g.h || []).some((h) => pointInRing(x, z, h)) &&
+      minEdgeDist(x, z, rings) >= margin &&
+      !isCoveredBySibling(g, x, z, y);
+
+    if (!valid(cx, cz, 3.2)) continue;
+    const clearance = minEdgeDist(cx, cz, rings);
+    const L = B.local(cx, y, cz, yaw);
+
+    // 1a. Lab fume-hood exhaust stacks on Lash Miller, MedSci, Earth Sciences.
+    if (labExhaustIds.has(m.id) && clearance >= 5.5) {
+      const rows = Math.min(2, Math.floor(clearance / 4.5));
+      const cols = Math.min(5, Math.max(2, Math.floor(Math.sqrt(info.area) / 14)));
+      L.box('#8d9398', 0, 1.35, 0, Math.min(clearance * 0.7, cols * 2.5 + 1.8), 2.7, Math.min(clearance * 0.65, rows * 3.1 + 1.6));
+      for (let ri = 0; ri < rows; ri++) {
+        for (let ci = 0; ci < cols; ci++) {
+          const ox = (ci - (cols - 1) * 0.5) * 2.4;
+          const oz = (ri - (rows - 1) * 0.5) * 2.7;
+          L.cyl('#b5bec4', ox, 3.7, oz, 0.42, 4.4);
+          L.cyl('#6e7880', ox, 5.95, oz, 0.48, 0.22);
+        }
+      }
+      continue;
+    }
+
+    // 1b. Green roof sedum trays & glass skylight on modern/sustainability buildings.
+    if (greenRoofIds.has(m.id) && clearance >= 6.5) {
+      const gw = Math.min(clearance * 0.85, 11), gd = Math.min(clearance * 0.9, 14);
+      L.box('#8f948e', 0, 0.22, 0, gw + 0.8, 0.44, gd + 0.8);
+      L.box('#6a8f54', 0, 0.34, 0, gw, 0.3, gd);
+      L.box('#789c5d', -gw * 0.22, 0.42, gd * 0.18, gw * 0.42, 0.18, gd * 0.45);
+      // Glazed atrium skylight beside green roof.
+      L.box('#4b5d68', 0, 0.72, -gd * 0.15, gw * 0.52, 0.85, gd * 0.36);
+      L.box('#6d9cb0', 0, 1.18, -gd * 0.15, gw * 0.48, 0.12, gd * 0.32);
+      L.box('#ffe6ad', 0, 1.19, -gd * 0.15, gw * 0.42, 0.08, gd * 0.26, 0, 0, 0, true);
+      continue;
+    }
+
+    // 1c. Mechanical penthouse + HVAC air-handling units + cooling fans + skylights / solar PV.
+    if (clearance >= 7.5 && y >= 10) {
+      const pw = clamp(clearance * 0.48, 3.8, 9.5);
+      const pd = clamp(clearance * 0.58, 4.5, 12.0);
+      const ph = y > 22 ? 3.2 : 2.3;
+      const pCol = rng() > 0.45 ? '#9da2a6' : '#b2ada4';
+      L.box(pCol, -pw * 0.25, ph * 0.5, 0, pw, ph, pd);
+      L.box('#787e84', -pw * 0.25, ph + 0.14, 0, pw + 0.24, 0.24, pd + 0.24);
+      // Dark intake louvers along penthouse side.
+      L.box('#3b464f', -pw * 0.25 + pw * 0.51, ph * 0.56, 0, 0.08, ph * 0.48, pd * 0.65);
+
+      // Pair of rooftop cooling fans / HVAC units next to penthouse.
+      const hx = pw * 0.55 + 1.4;
+      L.box('#b7bcc0', hx, 0.75, -pd * 0.22, 2.2, 1.5, 2.6);
+      L.cyl('#414c54', hx, 1.58, -pd * 0.22, 0.72, 0.24);
+      L.box('#adb2b6', hx, 0.65, pd * 0.24, 2.0, 1.3, 2.2);
+      L.cyl('#414c54', hx, 1.36, pd * 0.24, 0.65, 0.22);
+
+      // Campus academic/modern roofs occasionally host a skylight or tilted solar PV bank.
+      if (isCampus && clearance >= 11 && rng() < 0.56) {
+        if (rng() < 0.5) {
+          // Tilted solar photovoltaic panels seated cleanly inside penthouse roof bounds.
+          const sw = Math.min(pw * 0.72, pd * 0.7);
+          const rows = Math.min(3, Math.max(2, Math.floor((pd - 1.4) / 2.2)));
+          for (let r = 0; r < rows; r++) {
+            const oz = (r - (rows - 1) * 0.5) * 1.9;
+            L.box('#213d63', -pw * 0.25, ph + 0.62, oz, sw, 0.12, 1.25, 0, 0.34, 0);
+            L.box('#929ca6', -pw * 0.25, ph + 0.36, oz, sw * 0.94, 0.38, 0.12);
+          }
+        } else {
+          // Sawtooth / pitched glass atrium skylight.
+          L.box('#4e626e', 0, 0.55, pd * 0.72, pw * 0.8, 0.9, 3.0);
+          L.box('#7aa8bc', 0, 1.05, pd * 0.72, pw * 0.75, 0.18, 2.7);
+          L.box('#ffe9b8', 0, 1.06, pd * 0.72, pw * 0.68, 0.08, 2.3, 0, 0, 0, true);
+        }
+      }
+      // Large campus roofs (Sidney Smith, MedSci, Galbraith, etc.) get a secondary HVAC cluster + ductwork!
+      if (isCampus && clearance >= 13.5) {
+        const sx = -pw * 0.82 - 1.8;
+        if (valid(cx + sx * Math.cos(yaw), cz - sx * Math.sin(yaw), 3.0)) {
+          L.box('#adb2b6', sx, 0.7, -pd * 0.18, 2.4, 1.4, 3.2);
+          L.cyl('#45515a', sx, 1.46, -pd * 0.18, 0.75, 0.22);
+          L.box('#b8bdc0', sx * 0.52, 0.52, -pd * 0.18, Math.abs(sx) * 0.85, 0.45, 0.62);
+          L.box('#9aa1a7', sx, 0.65, pd * 0.3, 2.2, 1.3, 2.1);
+        }
+      }
+    } else if (clearance >= 3.4) {
+      // Compact rooftop HVAC unit + cylindrical exhaust stack for medium roofs.
+      const w = clamp(clearance * 0.52, 1.8, 3.6);
+      const d = clamp(clearance * 0.56, 2.0, 4.2);
+      L.box('#a7acb0', 0, 0.65, 0, w, 1.3, d);
+      L.box('#606a72', 0, 1.34, 0, w * 0.82, 0.12, d * 0.82);
+      L.cyl('#8b9399', w * 0.32, 1.55, -d * 0.28, 0.36, 0.65);
+    }
+  }
+  const cRoofRes = cRoof.commit(true);
+  const xRoofRes = xRoof.commit(true);
+
+  // =========================================================================
+  // 2. ICONIC U OF T LANDMARK ARCHITECTURAL CROWNS
+  // =========================================================================
+  const landmarkGroup = new THREE.Group();
+  const contextLandmarkGroup = new THREE.Group();
+  campusGroup.add(landmarkGroup);
+  contextGroup.add(contextLandmarkGroup);
+  const LM = batcher(landmarkGroup, { cast: true, receive: true });
+  const XLM = batcher(contextLandmarkGroup, { cast: true, receive: true });
+
+  // --- 2A. CONVOCATION HALL (w330718925): Copper dome ribs, lantern cupola, Ionic porticos ---
+  {
+    const cx = 23.7, cz = 247.3, drumY = 16.0, domeTop = 24.0;
+    const rx = 16.25, rz = 16.15;
+    // Limestone cornice ring & balustrade around the rotunda drum.
+    LM.cyl('#dcd1ba', cx, 15.85, cz, rx + 0.55, 0.62, 0, 0, 0, false, true);
+    LM.cyl('#c6baa2', cx, 15.32, cz, rx + 0.25, 0.45, 0, 0, 0, false, true);
+    // 20 raised standing-seam copper-patina dome ribs arching smoothly tangent to the dome surface.
+    for (let i = 0; i < 20; i++) {
+      const th = (i / 20) * Math.PI * 2;
+      const cs = Math.cos(th), sn = Math.sin(th);
+      const domePt = (ph) => [
+        cx + cs * (rx + 0.14) * Math.cos(ph),
+        drumY + Math.sin(ph) * (domeTop - drumY + 0.12),
+        cz + sn * (rz + 0.14) * Math.cos(ph),
+      ];
+      for (let k = 0; k < 7; k++) {
+        const p0 = domePt((k / 7) * (Math.PI * 0.44));
+        const p1 = domePt(((k + 1) / 7) * (Math.PI * 0.44));
+        LM.bar('#52867c', p0, p1, 0.24, 0.24);
+      }
+    }
+    // Classical copper cupola lantern & gilded finial seated cleanly atop the dome (y=24.0..30.2).
+    LM.cyl('#d6cbb4', cx, 24.45, cz, 3.1, 1.05, 0, 0, 0, false, true);
+    LM.cyl('#2a4552', cx, 25.85, cz, 2.15, 2.0, 0, 0, 0, false, true);
+    LM.cyl('#ffdf9e', cx, 25.85, cz, 2.19, 1.55, 0, 0, 0, true, true);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      LM.cyl('#e2d7c2', cx + Math.cos(a) * 2.58, 25.85, cz + Math.sin(a) * 2.58, 0.24, 2.15);
+    }
+    LM.cyl('#dfd5bf', cx, 27.02, cz, 3.0, 0.44, 0, 0, 0, false, true);
+    LM.dome('#5e8f84', cx, 27.2, cz, 2.55, 1.85, 2.55);
+    LM.cyl('#d8b062', cx, 29.45, cz, 0.14, 1.45);
+    LM.ball('#e6be6c', cx, 29.3, cz, 0.34);
+
+    // Grand classical Ionic portico columns filling the two open OSM portico decks (y=0.5..9.0).
+    for (const [a0, a1, nCols] of [[-1.44, -0.56, 8], [-0.03, 1.02, 8]]) {
+      const colR = 23.1;
+      for (let i = 0; i < nCols; i++) {
+        const a = a0 + ((a1 - a0) * i) / (nCols - 1);
+        const px = cx + Math.cos(a) * colR, pz = cz + Math.sin(a) * colR;
+        LM.box('#cfc3aa', px, 0.85, pz, 1.02, 0.72, 1.02, -a);
+        LM.cyl('#e2d7c1', px, 4.75, pz, 0.38, 7.2);
+        LM.box('#e6dcc7', px, 8.65, pz, 1.08, 0.56, 1.08, -a);
+      }
+    }
+  }
+
+  // --- 2B. SOLDIERS' TOWER (w28822997): Gothic belfry, 4 gilded clocks, pinnacles to 43.6m ---
+  {
+    const tx = 42.8, tz = -60.45, yaw = 0.274;
+    const T = LM.local(tx, 33.0, tz, yaw);
+    // Upper Gothic belfry stone chamber (7.6×7.6m) seated flush atop the 33m shaft & buttresses.
+    T.box('#c7b99e', 0, 3.3, 0, 7.6, 6.6, 7.6);
+    T.box('#d8ccb2', 0, 0.28, 0, 8.2, 0.56, 8.2);
+    T.box('#d8ccb2', 0, 6.65, 0, 8.35, 0.58, 8.35);
+    // 4 crisp gilded clock dials on the lower belfry + paired dark Gothic belfry lancets above.
+    for (let side = 0; side < 4; side++) {
+      const a = (side * Math.PI) / 2;
+      const F = LM.local(tx, 33.0, tz, yaw + a);
+      // Gilded clock dial cleanly mounted on the belfry stone face (above OSM pilasters, zero clipping!).
+      F.box('#d6cab2', 0, 1.9, 3.82, 2.75, 2.75, 0.28);
+      F.cyl('#d8b15e', 0, 1.9, 3.98, 1.18, 0.12, 0, Math.PI / 2, 0, false, true);
+      F.cyl('#faf3de', 0, 1.9, 4.04, 1.0, 0.08, 0, Math.PI / 2, 0, false, true);
+      F.cyl('#ffe699', 0, 1.9, 4.08, 0.96, 0.04, 0, Math.PI / 2, 0, true, true);
+      // Clock hands (10:10 architectural pose).
+      F.box('#182430', -0.22, 2.1, 4.13, 0.08, 0.62, 0.05, 0, 0, 0.75);
+      F.box('#182430', 0.24, 2.22, 4.13, 0.065, 0.78, 0.05, 0, 0, -0.58);
+      // Paired dark Gothic lancet bell-chamber louvers above clock + subtle warm belfry uplight.
+      for (const lx of [-1.2, 1.2]) {
+        F.box('#27353e', lx, 4.85, 3.84, 1.08, 2.35, 0.22);
+        F.box('#ffdca0', lx, 4.85, 3.9, 0.72, 1.9, 0.06, 0, 0, 0, true);
+        F.box('#dfd3bc', lx, 4.85, 3.96, 0.16, 2.25, 0.12);
+      }
+      // Battlement crenellations along parapet.
+      for (const cx of [-2.4, -1.2, 0, 1.2, 2.4]) {
+        F.box('#cfc2a8', cx, 7.22, 3.95, 0.74, 0.82, 0.44);
+      }
+    }
+    // Four octagonal Gothic corner pinnacles aligned cleanly over the 4 shaft corner buttresses (±3.9m)!
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const px = sx * 3.9, pz = sz * 3.9;
+        T.cyl('#cfc2a8', px, 4.25, pz, 0.82, 8.6);
+        T.cyl('#dfd3bc', px, 8.65, pz, 0.96, 0.42);
+        T.cone('#c3b497', px, 10.45, pz, 0.8, 3.2);
+        T.ball('#e4c070', px, 12.15, pz, 0.22);
+      }
+    }
+    // Central recessed copper pyramidal cap & flagpole.
+    T.cone('#688d82', 0, 8.1, 0, 3.0, 2.8);
+    T.cyl('#d6cfc0', 0, 11.4, 0, 0.075, 4.8);
+  }
+
+  // --- 2C. MCLENNAN PHYSICAL LABS / BURTON TOWER (w1428103037): Twin observatory domes! ---
+  {
+    const bx = -221.9, bz = 278.65, by = 50.4, yaw = 0.294;
+    const M = LM.local(bx, by, bz, yaw);
+    // Concrete parapet coping seated flush inside the 26.4×26.7m roof slab (zero cantilever!).
+    for (const s of [-1, 1]) {
+      M.box('#b7b2a6', 0, 0.5, s * 12.85, 25.8, 1.0, 0.48);
+      M.box('#b7b2a6', s * 12.85, 0.5, 0, 0.48, 1.0, 25.8);
+    }
+    // Raised observatory mechanical penthouse deck.
+    M.box('#9d9b94', -1.8, 1.6, 1.4, 14.5, 3.2, 12.5);
+    M.box('#7f858b', -1.8, 3.3, 1.4, 15.0, 0.25, 13.0);
+    // Primary 16-inch white hemispherical telescope dome!
+    M.cyl('#cfd4d8', -4.0, 4.65, 1.7, 3.85, 2.9, 0, 0, 0, false, true);
+    M.dome('#f2f5f7', -4.0, 6.0, 1.7, 3.85, 3.65, 3.85, 0.35);
+    M.box('#2c3e4c', -4.0, 7.75, 3.25, 1.05, 2.7, 3.6, 0, 0.58, 0);
+    M.box('#ffe09e', -4.0, 7.65, 3.32, 0.6, 1.9, 0.14, 0, 0.58, 0, true);
+    M.box('#4a5f6f', -4.0, 9.45, 1.95, 1.1, 0.36, 3.2);
+    // Secondary observatory dome!
+    M.cyl('#cfd4d8', 3.4, 4.25, 1.1, 2.55, 2.1, 0, 0, 0, false, true);
+    M.dome('#edf1f4', 3.4, 5.25, 1.1, 2.55, 2.45, 2.55, -0.4);
+    M.box('#2c3e4c', 3.4, 6.45, 2.05, 0.72, 1.8, 2.35, 0, 0.58, 0);
+    // Rooftop antenna mast + bright night aviation obstruction beacon.
+    M.cyl('#76818a', 7.2, 4.8, -6.2, 0.14, 9.6);
+    M.ball('#ff4232', 7.2, 9.75, -6.2, 0.5, true);
+    // Warm instrument-room observation window glow.
+    M.box('#ffe09c', -1.8, 1.8, 7.72, 6.2, 1.25, 0.14, 0, 0, 0, true);
+  }
+
+  // --- 2D. UNIVERSITY COLLEGE (w8032167): Main tower spire finial, iron cresting & turrets ---
+  {
+    // Main tower peak at (22.0, 40.0, 39.6) + 3 corner turret peaks at y=34.0.
+    LM.cyl('#5e897e', 22.0, 41.8, 39.6, 0.14, 3.8);
+    LM.ball('#dfb768', 22.0, 41.2, 39.6, 0.36);
+    LM.ball('#dfb768', 22.0, 43.8, 39.6, 0.22);
+    for (const [tx, tz] of [[14.1, 42.7], [16.3, 50.3], [23.8, 48.0]]) {
+      LM.cyl('#5e897e', tx, 35.4, tz, 0.1, 2.8);
+      LM.ball('#dfb768', tx, 36.85, tz, 0.18);
+    }
+    // Ornamental ridge finials on east & west pavilions.
+    for (const [tx, ty, tz] of [[44.5, 33.0, -7.6], [58.6, 24.0, 23.2], [-24.5, 22.0, 63.4]]) {
+      LM.cyl('#60877c', tx, ty + 1.4, tz, 0.11, 2.8);
+      LM.ball('#dfb768', tx, ty + 2.85, tz, 0.2);
+    }
+    // UC Front archway gilded medallion / clock over Norman entrance.
+    const ucf = LM.local(-13.78, 12.2, 59.7, Math.atan2(0.272, 0.962));
+    ucf.cyl('#d6ae62', 0, 0, 0.35, 1.05, 0.16, 0, Math.PI / 2, 0, false, true);
+    ucf.cyl('#fff0c8', 0, 0, 0.43, 0.85, 0.08, 0, Math.PI / 2, 0, true, true);
+  }
+
+  // --- 2E. ROBARTS LIBRARY (w7991747): Brutalist stepped penthouse crown & tower beacons ---
+  {
+    const rlMi = meta.findIndex((m) => m.id === 'w7991747');
+    if (rlMi >= 0) {
+      const rlParts = geo.filter((g) => !g.x && g.m === rlMi);
+      // Add aviation warning red beacons & Brutalist mechanical hoods to the 63m corner towers.
+      for (const g of rlParts) {
+        if (g.z[1] >= 625) {
+          const info = polyAreaCentroid(g.o);
+          if (!info) continue;
+          LM.box('#8d897f', info.cx, 64.1, info.cz, 4.4, 2.2, 4.4, 0.288);
+          LM.cyl('#6d7378', info.cx, 66.2, info.cz, 0.12, 2.2);
+          LM.ball('#ff3d2e', info.cx, 67.4, info.cz, 0.48, true);
+        } else if (g.z[1] >= 595) {
+          const info = polyAreaCentroid(g.o);
+          if (!info) continue;
+          // Stepped brutalist mechanical penthouse & dark acoustic louver band on the 60m central triangle.
+          const R = LM.local(info.cx, 60.0, info.cz, 0.288);
+          R.box('#9a958b', 0, 1.8, 0, 22, 3.6, 18);
+          R.box('#565b5f', 0, 2.1, 9.1, 18, 1.6, 0.15);
+          R.box('#565b5f', 0, 2.1, -9.1, 18, 1.6, 0.15);
+          R.box('#b0aba0', 0, 3.75, 0, 22.8, 0.35, 18.8);
+          R.box('#8a867c', 0, 4.9, 0, 12, 2.1, 10);
+        }
+      }
+    }
+  }
+
+  // --- 2F. ONTARIO LEGISLATIVE BUILDING (w15089986): Copper spires, clock & flagpole ---
+  {
+    const L = XLM.local(345.0, 60.0, 78.5, 0.26);
+    L.box('#8d6d63', 0, 1.6, 0, 13.0, 3.2, 11.5);
+    L.cone('#5f8f82', 0, 5.4, 0, 6.2, 4.8);
+    L.cyl('#e4dfd4', 0, 11.8, 0, 0.12, 8.6);
+    // Canadian / Ontario crimson banner at the summit.
+    L.box('#c8322c', 1.35, 14.8, 0, 2.5, 1.35, 0.08);
+    L.box('#f7f5f0', 1.35, 14.8, 0.05, 0.9, 1.35, 0.04);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        L.cone('#5f8f82', sx * 5.8, 4.4, sz * 5.0, 1.5, 3.8);
+      }
+    }
+  }
+
+  // --- 2G. HART HOUSE COURTYARD & KNOX COLLEGE GOTHIC PINNACLES ---
+  {
+    // Hart House central quadrangle garden lantern & stone cross-paths (cx=102.8, cz=-102.8).
+    const H = LM.local(102.8, 0, -102.8, 0.288);
+    H.cyl('#c8bfa9', 0, 0.45, 0, 2.4, 0.9);
+    H.cyl('#dfd6c3', 0, 1.15, 0, 1.4, 0.55);
+    H.cyl('#31444e', 0, 2.4, 0, 0.18, 2.2);
+    H.ball('#ffdfa2', 0, 3.65, 0, 0.34, true);
+    // Knox College Gothic tower pinnacles at (-100.8, 22, 181.8) and (-44.6, 22, 197.8).
+    for (const [kx, kz] of [[-100.8, 181.8], [-44.6, 197.8]]) {
+      const K = LM.local(kx, 22.0, kz, 0.288);
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          K.cone('#bfb49c', sx * 3.8, 1.9, sz * 3.8, 0.72, 3.8);
+        }
+      }
+    }
+  }
+
+  // --- 2H. KING'S COLLEGE CIRCLE / FRONT CAMPUS LANDSCAPE RING & FLAGPOLE ---
+  {
+    // Central oval lawn (areas.grass[0], centred near x=48.7, z=139.4).
+    // Place curved granite seating segments, warm low bollards, and U of T ceremonial flagpole
+    // cleanly along the inner perimeter of the Front Campus green (off all through paths).
+    const kccX = 48.0, kccZ = 141.0;
+    const K = LM.local(kccX, 0, kccZ, 0.288);
+    // Ceremonial U of T flagpole at the southern focal point of Front Campus (facing Convocation Hall).
+    K.cyl('#cfc5b2', 0, 0.32, 46.0, 1.65, 0.64);
+    K.cyl('#b7aea0', 0, 0.72, 46.0, 1.05, 0.24);
+    K.cyl('#e2e5e8', 0, 8.8, 46.0, 0.11, 16.0);
+    K.ball('#e5be69', 0, 16.95, 46.0, 0.24);
+    // U of T Navy & White Flag flying at the top.
+    K.box('#123664', 1.4, 15.65, 46.0, 2.7, 1.5, 0.08);
+    K.box('#e8eef5', 1.4, 15.65, 46.06, 0.65, 0.85, 0.04);
+    K.box('#e4b457', 1.4, 14.95, 46.0, 2.7, 0.14, 0.09);
+
+    // Low limestone curved seating walls & warm path bollards around the ellipse rim.
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const rx = 50.5, rz = 54.5;
+      const bx = Math.cos(a) * rx, bz = Math.sin(a) * rz;
+      const tang = Math.atan2(-Math.sin(a) * rx, Math.cos(a) * rz);
+      if (i % 2 === 0) {
+        K.box('#d5cbb7', bx, 0.32, bz, 0.85, 0.64, 5.2, tang);
+        K.box('#b78958', bx, 0.67, bz, 0.76, 0.1, 4.9, tang);
+      } else {
+        // Warm architectural pedestrian path bollard with lantern top visible at night.
+        K.cyl('#2c3f4c', bx, 0.56, bz, 0.16, 1.12);
+        K.cyl('#ffe6ab', bx, 0.96, bz, 0.24, 0.32, 0, 0, 0, true);
+      }
+    }
+    // Subtle heritage stone garden ring & central lawn focal planter in Front Campus.
+    K.cyl('#d5cbb7', 0, 0.14, 0, 4.2, 0.28, 0, 0, 0, false, true);
+    K.cyl('#87a669', 0, 0.22, 0, 3.6, 0.18, 0, 0, 0, false, true);
+    K.cyl('#ffe6a8', 0, 0.34, 0, 4.05, 0.08, 0, 0, 0, true, true);
+  }
+
+  const lmRes = LM.commit(true);
+  const xlmRes = XLM.commit(true);
+
+  // =========================================================================
+  // 3. VARSITY FIELD & ATHLETIC PITCH MARKINGS (Ground Overlay Layer)
+  // =========================================================================
+  const fieldGroup = new THREE.Group();
+  streetGroup.add(fieldGroup);
+  {
+    const fb = batcher(fieldGroup, { cast: false, receive: true });
+    // Varsity Stadium main field at (-124.2, -452.9), aligned to campus grid (+0.288 rad).
+    const V = fb.local(-124.2, 0.02, -452.9, 0.288);
+    // White football/soccer pitch perimeter, midfield line, yard hash lines, and goalposts.
+    V.box('#f2f4ef', 0, 0, -48, 58, 0.03, 0.35);
+    V.box('#f2f4ef', 0, 0, 48, 58, 0.03, 0.35);
+    V.box('#f2f4ef', -29, 0, 0, 0.35, 0.03, 96);
+    V.box('#f2f4ef', 29, 0, 0, 0.35, 0.03, 96);
+    for (let z = -36; z <= 36; z += 12) V.box('#edf0ea', 0, 0, z, 57.6, 0.03, 0.25);
+    // End-zone gold goalposts!
+    for (const s of [-1, 1]) {
+      const gz = s * 49.5;
+      V.cyl('#e5bd4b', 0, 1.5, gz, 0.12, 3.0);
+      V.box('#e5bd4b', 0, 3.0, gz, 5.6, 0.16, 0.16);
+      for (const sx of [-2.8, 2.8]) V.cyl('#e5bd4b', sx, 6.2, gz, 0.09, 6.4);
+    }
+    // Track stadium floodlight towers at the 4 corners of Varsity Centre.
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const fx = sx * 42, fz = sz * 52;
+        V.cyl('#7a848d', fx, 11.5, fz, 0.26, 23.0);
+        V.box('#45515c', fx, 23.2, fz, 4.4, 1.4, 0.45, Math.atan2(-fx, -fz));
+        V.box('#fff5dc', fx, 23.2, fz, 4.0, 1.0, 0.52, Math.atan2(-fx, -fz), 0, 0, true);
+      }
+    }
+    fb.commit(true);
+  }
+
+  // =========================================================================
+  // 4. TTC TRANSIT INFRASTRUCTURE: ALL 17 STREETCAR SHELTERS, 7 SUBWAY PORTALS,
+  //    AND MAP-MODE TTC FLEXITY STREETCARS
+  // =========================================================================
+  const transitFixedGroup = new THREE.Group();
+  const mapTramsGroup = new THREE.Group();
+  subwayGroup.add(transitFixedGroup, mapTramsGroup);
+  const TF = batcher(transitFixedGroup, { cast: true, receive: true });
+
+  // Helper: nearest tangent direction along streetcar track beds for aligning shelters.
+  const railSegs = [];
+  for (const bed of (D.street?.bed || [])) {
+    for (let i = 0; i < bed.length - 2; i += 2) {
+      const x0 = bed[i] / 10, z0 = -bed[i + 1] / 10;
+      const x1 = bed[i + 2] / 10, z1 = -bed[i + 3] / 10;
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      if (len > 0.5) railSegs.push([x0, z0, x1, z1, (x1 - x0) / len, (z1 - z0) / len]);
+    }
+  }
+  function railAngleAt(x, z) {
+    let best = Infinity, ang = -0.28;
+    for (const [x0, z0, x1, z1, dx, dz] of railSegs) {
+      const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+      const d = Math.hypot(x - mx, z - mz);
+      if (d < best) {
+        best = d;
+        ang = Math.atan2(dx, dz);
+      }
+    }
+    return ang;
+  }
+
+  // Helper: check if a ground point collides with any building polygon.
+  const buildingBoxes = [];
+  for (const g of geo) {
+    if (g.x || g.z[0] > 10 || g.z[1] < 20) continue;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < g.o.length; i += 2) {
+      const x = g.o[i] / 10, z = -g.o[i + 1] / 10;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
+    buildingBoxes.push({ x0: x0 - 1.5, x1: x1 + 1.5, z0: z0 - 1.5, z1: z1 + 1.5, o: g.o });
+  }
+  function hitsBuilding(x, z) {
+    for (const b of buildingBoxes) {
+      if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInRing(x, z, b.o)) return true;
+    }
+    return false;
+  }
+
+  // 4A. Glass-and-steel Toronto TTC streetcar shelters at all 17 mapped stops.
+  const placedShelters = [];
+  for (const [name, X, Z] of D.tramStops || []) {
+    const sx = X / 10, sz = -Z / 10;
+    const yaw = railAngleAt(sx, sz);
+    // Offset cleanly to the sidewalk shoulder parallel to track (avoiding the rail bed itself).
+    const nx = Math.cos(yaw), nz = -Math.sin(yaw);
+    let px = sx + nx * 4.8, pz = sz + nz * 4.8;
+    if (hitsBuilding(px, pz)) {
+      px = sx - nx * 4.8;
+      pz = sz - nz * 4.8;
+    }
+    if (hitsBuilding(px, pz)) continue;
+    placedShelters.push([px, pz]);
+    const S = TF.local(px, 0, pz, yaw);
+    // Charcoal steel shelter frame, cantilevered roof, tinted glass back, bench & glowing ad/map kiosk!
+    S.box('#283640', 0, 2.52, 0, 1.55, 0.14, 4.1);
+    S.box('#3e5260', 0, 2.59, 0, 1.48, 0.06, 4.0);
+    // Rear & side glass windbreaks (semi-opaque steel-blue tint).
+    S.box('#6d91a3', -0.62, 1.32, 0, 0.07, 2.22, 3.7);
+    S.box('#6d91a3', 0, 1.32, -1.88, 1.32, 2.22, 0.07);
+    for (const pzOff of [-1.9, 0, 1.9]) S.box('#23323d', -0.64, 1.28, pzOff, 0.11, 2.56, 0.11);
+    // Shelter bench.
+    S.box('#23323d', -0.35, 0.25, -0.35, 0.45, 0.44, 1.95);
+    S.box('#b88450', -0.35, 0.49, -0.35, 0.52, 0.09, 2.05);
+    // Illuminated map/route display lightbox at end panel.
+    S.box('#1e2e3a', 0, 1.38, 1.92, 1.36, 2.35, 0.24);
+    S.box('#fff3d4', 0, 1.42, 2.05, 1.08, 1.65, 0.04, 0, 0, 0, true);
+    S.box('#fff3d4', 0, 1.42, 1.79, 1.08, 1.65, 0.04, 0, 0, 0, true);
+    // Red-and-white TTC streetcar stop totem pole beside shelter.
+    S.cyl('#344450', 0.45, 1.65, 2.75, 0.06, 3.3);
+    S.box('#c7332b', 0.45, 2.95, 2.75, 0.12, 0.65, 0.55);
+    S.box('#f5f3ec', 0.45, 2.86, 2.75, 0.14, 0.34, 0.44);
+    // Warm ceiling downlight inside shelter roof at night.
+    S.box('#ffeab5', -0.1, 2.43, 0, 0.35, 0.05, 2.6, 0, 0, 0, true);
+  }
+
+  // 4B. Iconic Toronto TTC Subway Entrance Pavilions at all 7 stations!
+  for (const [stName, X, Z] of D.stations || []) {
+    const sx = X / 10, sz = -Z / 10;
+    // Try modest sidewalk offsets so the pavilion never overlaps a building or road centerline.
+    let px = sx, pz = sz, placed = false;
+    for (const [ox, oz] of [[8, 8], [-8, 8], [8, -8], [-8, -8], [13, 0], [-13, 0], [0, 13], [0, -13]]) {
+      if (!hitsBuilding(sx + ox, sz + oz)) {
+        px = sx + ox;
+        pz = sz + oz;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) continue;
+    const P = TF.local(px, 0, pz, 0.288);
+    // Concrete stairwell curb, dark stainless-glass canopy, descending steps hint, and glowing red TTC pylon!
+    P.box('#b7b4ac', 0, 0.52, 0, 4.6, 1.04, 7.2);
+    P.box('#18242e', 0, 0.54, 0.25, 3.6, 1.06, 5.8);
+    // Glass-and-steel pavilion roof & framing.
+    P.box('#20313d', 0, 3.35, -0.35, 5.1, 0.26, 6.8);
+    P.box('#78a0b4', 0, 2.0, -3.5, 4.4, 2.6, 0.1);
+    for (const side of [-1, 1]) {
+      P.box('#78a0b4', side * 2.28, 2.0, -0.35, 0.1, 2.6, 6.2);
+      for (const zp of [-3.4, -0.35, 2.7]) P.box('#253642', side * 2.34, 1.72, zp, 0.16, 3.4, 0.16);
+    }
+    // Iconic red TTC fascia band + glowing white backlit entry header!
+    P.box('#c72f29', 0, 3.12, 3.06, 5.0, 0.56, 0.18);
+    P.box('#ffffff', 0, 3.12, 3.16, 2.2, 0.28, 0.06, 0, 0, 0, true);
+    // Warm interior stairwell illumination at night.
+    P.box('#fff2cc', 0, 3.18, -0.2, 1.6, 0.12, 4.6, 0, 0, 0, true);
+    // Standalone illuminated TTC winged-badge totem pillar beside entrance.
+    P.box('#20303b', 3.1, 2.1, 2.8, 0.46, 4.2, 0.46);
+    P.box('#c72f29', 3.1, 3.7, 2.8, 0.54, 0.72, 0.54);
+    P.box('#fff8e6', 3.1, 3.7, 3.09, 0.36, 0.32, 0.05, 0, 0, 0, true);
+  }
+  const tfRes = TF.commit(true);
+
+  // 4C. Map-Mode TTC Flexity Outlook Streetcars (hidden during Walk Mode where live animated trams run).
+  {
+    const MT = batcher(mapTramsGroup, { cast: true, receive: true });
+    const beds = D.street?.bed || [];
+    const seen = [];
+    for (let bi = 0; bi < beds.length; bi++) {
+      const line = beds[bi];
+      let acc = 0;
+      for (let i = 0; i < line.length - 2; i += 2) {
+        const x0 = line[i] / 10, z0 = -line[i + 1] / 10;
+        const x1 = line[i + 2] / 10, z1 = -line[i + 3] / 10;
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        acc += len;
+        if (len < 22 || acc < 140) continue;
+        const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+        if (seen.some((p) => Math.hypot(p[0] - mx, p[1] - mz) < 165)) continue;
+        seen.push([mx, mz]);
+        acc = 0;
+        const yaw = Math.atan2(x1 - x0, z1 - z0);
+        const C = MT.local(mx, 0, mz, yaw);
+        // 3 articulated Flexity red-white-charcoal modules!
+        for (const oz of [-7.4, 0, 7.4]) {
+          C.box('#1b2a34', 0, 0.42, oz, 2.1, 0.56, 6.7);
+          C.box('#be2f2c', 0, 1.48, oz, 2.46, 2.48, 6.7);
+          C.box('#f2eadb', 0, 1.18, oz, 2.5, 0.3, 6.72);
+          C.box('#203440', 0, 2.02, oz, 2.48, 1.26, 6.72);
+          C.box('#f2eadb', 0, 2.9, oz, 2.48, 0.36, 6.72);
+          C.box('#4e5b63', 0, 3.24, oz, 1.85, 0.34, 4.4);
+          // Warm lit cabin windows at night!
+          C.box('#ffdf9b', 0, 2.02, oz, 2.51, 0.88, 5.4, 0, 0, 0, true);
+        }
+        // Flexible accordion bellows between modules.
+        for (const bz of [-3.7, 3.7]) C.box('#3b464d', 0, 1.65, bz, 2.26, 2.58, 0.72);
+        // Headlights (front) & taillights (rear).
+        for (const sx of [-0.82, 0.82]) {
+          C.box('#fff2c4', sx, 1.0, 10.8, 0.28, 0.16, 0.08, 0, 0, 0, true);
+          C.box('#ff3d24', sx, 1.0, -10.8, 0.28, 0.16, 0.08, 0, 0, 0, true);
+        }
+        // Roof pantograph diamond.
+        C.box('#434e56', 0, 4.15, 0, 1.3, 0.08, 0.14);
+        C.box('#434e56', 0, 3.72, 0.22, 0.85, 0.86, 0.08, 0, 0.5, 0);
+      }
+    }
+    MT.commit(true);
+  }
+
+  // =========================================================================
+  // 5. STREETSCAPE: TRAFFIC SIGNALS, STREETLAMPS & ST. GEORGE ST FOOD TRUCKS
+  // =========================================================================
+  const fineStreetGroup = new THREE.Group();
+  const streetLampGlowGroup = new THREE.Group();
+  const campusLifeGroup = new THREE.Group();
+  streetGroup.add(fineStreetGroup, streetLampGlowGroup, campusLifeGroup);
+
+  // 5A. Intersection Traffic Signals (Toronto signature horizontal yellow signal heads!).
+  {
+    const TS = batcher(fineStreetGroup, { cast: true, receive: true });
+    const majorSegs = [], minorSegs = [];
+    for (const l of D.roads.major || []) {
+      for (let i = 0; i < l.length - 2; i += 2) {
+        const x1 = l[i] / 10, z1 = -l[i + 1] / 10, x2 = l[i + 2] / 10, z2 = -l[i + 3] / 10;
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        if (len > 4) majorSegs.push([x1, z1, x2, z2, (x2 - x1) / len, (z2 - z1) / len, true]);
+      }
+    }
+    for (const l of D.roads.minor || []) {
+      for (let i = 0; i < l.length - 2; i += 2) {
+        const x1 = l[i] / 10, z1 = -l[i + 1] / 10, x2 = l[i + 2] / 10, z2 = -l[i + 3] / 10;
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        if (len > 4) minorSegs.push([x1, z1, x2, z2, (x2 - x1) / len, (z2 - z1) / len, false]);
+      }
+    }
+    const nodes = new Map();
+    for (const s of [...majorSegs, ...minorSegs]) {
+      for (const [x, z, dx, dz] of [[s[0], s[1], s[4], s[5]], [s[2], s[3], -s[4], -s[5]]]) {
+        const k = Math.round(x / 2.5) + ',' + Math.round(z / 2.5);
+        if (!nodes.has(k)) nodes.set(k, { x, z, dirs: [], hasMajor: false });
+        const node = nodes.get(k);
+        node.dirs.push([dx, dz]);
+        if (s[6]) node.hasMajor = true;
+      }
+    }
+    const crosses = [];
+    for (const n of nodes.values()) {
+      if (!n.hasMajor || n.dirs.length < 3) continue;
+      let perp = false;
+      for (let i = 0; i < n.dirs.length; i++) {
+        for (let j = i + 1; j < n.dirs.length; j++) {
+          if (Math.abs(n.dirs[i][0] * n.dirs[j][0] + n.dirs[i][1] * n.dirs[j][1]) < 0.45) perp = true;
+        }
+      }
+      if (perp && !crosses.some((c) => Math.hypot(c.x - n.x, c.z - n.z) < 42)) crosses.push(n);
+    }
+
+    for (let ci = 0; ci < crosses.length; ci++) {
+      const c = crosses[ci];
+      const baseYaw = Math.atan2(c.dirs[0][0], c.dirs[0][1]);
+      // Place balanced corner traffic-signal cantilevers projecting squarely OVER incoming lanes.
+      for (const corner of [0, 1, 2, 3]) {
+        const a = baseYaw + corner * (Math.PI / 2) + Math.PI / 4;
+        const px = c.x + Math.sin(a) * 10.6, pz = c.z + Math.cos(a) * 10.6;
+        if (hitsBuilding(px, pz) || placedShelters.some((s) => Math.hypot(s[0] - px, s[1] - pz) < 6.2)) continue;
+        // Aim cantilever arm perpendicular across the adjacent roadway toward intersection center axis.
+        const armYaw = baseYaw + corner * (Math.PI / 2) + Math.PI;
+        const P = TS.local(px, 0, pz, armYaw);
+        // Vertical dark galvanized steel pole + cantilever mast arm over roadway.
+        P.cyl('#46525c', 0, 3.25, 0, 0.13, 6.5);
+        P.cyl('#36414a', 0, 0.35, 0, 0.22, 0.7);
+        P.box('#4b5761', 0, 6.15, 2.8, 0.14, 0.16, 5.6);
+        // Signature Toronto bright-yellow vertical traffic signal heads (primary & secondary).
+        for (const oz of [2.5, 5.1]) {
+          P.box('#e2b328', 0, 5.72, oz, 0.38, 1.08, 0.34);
+          P.box('#1e262c', 0, 5.72, oz, 0.42, 0.92, 0.16);
+          const greenOn = (ci + corner) % 2 === 0;
+          P.ball(greenOn ? '#2de072' : '#ff4634', 0, greenOn ? 5.42 : 6.02, oz, 0.13, true);
+        }
+        // Pedestrian crossing signal box at mid-height.
+        P.box('#232d35', 0, 2.75, 0.25, 0.32, 0.42, 0.22);
+        P.box('#ff9642', 0, 2.75, 0.37, 0.16, 0.18, 0.04, 0, 0, 0, true);
+      }
+    }
+
+    // 5B. Physical Roadside Streetlamp Masts aligned with roadLamps night pools!
+    const roadLamps = scene.userData.roadLamps || [];
+    const GL = batcher(streetLampGlowGroup, { cast: false, receive: false });
+    const nearRail = (x, z) => {
+      for (const [x0, z0, x1, z1] of railSegs) {
+        const dx = x1 - x0, dz = z1 - z0;
+        const t = clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+        if (Math.hypot(x - (x0 + t * dx), z - (z0 + t * dz)) < 3.8) return true;
+      }
+      return false;
+    };
+    for (let i = 0; i < roadLamps.length; i++) {
+      const [lx, lz, , ang, isMajor] = roadLamps[i];
+      if (hitsBuilding(lx, lz)) continue;
+      // Keep intersections, tram rail corridors, shelters & King's College Circle spawn clear.
+      if (Math.hypot(lx + 8.1, lz - 174.4) < 12) continue;
+      if (crosses.some((c) => Math.hypot(c.x - lx, c.z - lz) < 14.5)) continue;
+      if (placedShelters.some((s) => Math.hypot(s[0] - lx, s[1] - lz) < 4.5)) continue;
+      if (nearRail(lx, lz)) continue;
+      const h = isMajor ? 7.4 : 5.6;
+      const L = TS.local(lx, 0, lz, ang + Math.PI / 2);
+      L.cyl('#3d4952', 0, h * 0.5, 0, isMajor ? 0.1 : 0.085, h);
+      L.cyl('#2d3740', 0, 0.3, 0, 0.18, 0.6);
+      L.box('#4a5660', 0, h - 0.1, 0.85, 0.09, 0.09, 1.7);
+      L.box('#354049', 0, h - 0.14, 1.65, 0.36, 0.12, 0.58);
+      // Glowing warm LED luminaire underside (crisp point visible at dusk/night).
+      const G = GL.local(lx, 0, lz, ang + Math.PI / 2);
+      G.box('#ffebb3', 0, h - 0.24, 1.65, 0.44, 0.16, 0.62, 0, 0, 0, true);
+    }
+    TS.commit(false);
+    GL.commit(true);
+  }
+
+  // 5C. Iconic U of T St. George Street Campus Food Trucks & Bike Share Toronto Docks!
+  {
+    const CL = batcher(campusLifeGroup, { cast: true, receive: true });
+    // St. George St runs (-182.2, -5.4) -> (-146.9, 111.2) -> (-113.1, 226.6), angle ≈ 0.29 rad.
+    const stYaw = Math.atan2(35.3, 116.6);
+    const trucks = [
+      // Famous Blue Food Truck outside Sidney Smith Hall (100 St. George St, 11m clear of trees!).
+      { x: -167.9, z: 50.1, yaw: stYaw, body: '#1f62a6', stripe: '#f2f5f8', awning: '#144375', roof: '#dce3ea' },
+      // Classic Warm Yellow Fries/Poutine Truck outside Sidney Smith south apron (10.3m clear of trees!).
+      { x: -159.4, z: 78.1, yaw: stYaw, body: '#dfaa2c', stripe: '#223344', awning: '#b8372e', roof: '#f4eedc' },
+      // Red & Cream Espresso / Bao Food Truck outside Lash Miller (12.1m clear of trees!).
+      { x: -141.4, z: 138.4, yaw: stYaw, body: '#b8372e', stripe: '#f7efdc', awning: '#1e3c5a', roof: '#f0e9d8' },
+    ];
+    for (const tr of trucks) {
+      const T = CL.local(tr.x, 0, tr.z, tr.yaw);
+      // Chassis & 4 wheels.
+      T.box('#212a32', 0, 0.48, 0, 2.25, 0.42, 6.2);
+      for (const sx of [-1.05, 1.05]) {
+        for (const sz of [-1.95, 1.95]) {
+          T.cyl('#191f24', sx, 0.44, sz, 0.44, 0.28, 0, 0, Math.PI / 2);
+          T.cyl('#a4acb2', sx * 1.04, 0.44, sz, 0.22, 0.3, 0, 0, Math.PI / 2);
+        }
+      }
+      // Truck box body + front cab.
+      T.box(tr.body, 0, 1.68, -0.45, 2.38, 2.15, 4.95);
+      T.box(tr.stripe, 0, 1.15, -0.45, 2.42, 0.28, 4.98);
+      T.box(tr.roof, 0, 2.8, -0.45, 2.32, 0.14, 4.88);
+      // Rooftop exhaust vent hood.
+      T.box('#929ba2', 0, 3.05, -0.7, 1.1, 0.38, 1.4);
+      // Driver cab & windshield.
+      T.box(tr.body, 0, 1.48, 2.55, 2.24, 1.72, 1.25);
+      T.box('#496a7a', 0, 1.85, 3.16, 1.95, 0.78, 0.08);
+      // Side serving counter window facing the west sidewalk (-X side!) + awning + warm glow!
+      T.box('#20313d', -1.21, 1.82, -0.55, 0.08, 0.96, 2.45);
+      T.box('#ffebba', -1.19, 1.82, -0.55, 0.06, 0.84, 2.32, 0, 0, 0, true);
+      T.box('#dce2e6', -1.38, 1.28, -0.55, 0.36, 0.08, 2.55);
+      // Angled striped serving awning.
+      T.box(tr.awning, -1.62, 2.42, -0.55, 0.96, 0.09, 2.68, 0, 0, 0.34);
+      // Menu board & glowing headlights.
+      T.box('#18242e', -1.24, 1.72, 1.12, 0.08, 0.9, 0.75);
+      for (const sx of [-0.78, 0.78]) T.box('#fff2c8', sx, 0.98, 3.2, 0.24, 0.16, 0.06, 0, 0, 0, true);
+    }
+
+    // Toronto Bike Share Stations (iconic bright green/black docks + parked bikes!).
+    const bikeDocks = [
+      // St. George & Harbord / Robarts corner
+      [-236.0, -76.0, stYaw],
+      // St. George near Bahen Centre
+      [-103.5, 344.0, stYaw],
+      // King's College Road near Myhal / SF
+      [-55.0, 265.0, stYaw],
+      // University Ave median north of College St (clear of crosswalks)
+      [403.5, 322.0, 0.288],
+      // Queen's Park West near Museum / Hart House
+      [188.0, -295.0, -0.15],
+    ];
+    for (const [bx, bz, byaw] of bikeDocks) {
+      if (hitsBuilding(bx, bz)) continue;
+      const BK = CL.local(bx, 0, bz, byaw);
+      // Base rail + Toronto Bike Share green map kiosk.
+      BK.box('#232c33', 0, 0.08, 0, 0.72, 0.16, 7.4);
+      BK.box('#4ca64c', 0, 1.15, -3.55, 0.34, 2.15, 0.72);
+      BK.box('#1d272e', 0, 1.38, -3.55, 0.38, 0.92, 0.56);
+      // 6 docked bicycles along the station rail!
+      for (let i = 0; i < 6; i++) {
+        const oz = -2.2 + i * 1.02;
+        BK.box('#35424a', 0, 0.42, oz, 0.2, 0.62, 0.16);
+        if (i === 2) continue; // realistic empty dock slot
+        BK.cyl('#20262b', 0.45, 0.34, oz, 0.32, 0.08, 0, Math.PI / 2, 0);
+        BK.cyl('#20262b', 1.48, 0.34, oz, 0.32, 0.08, 0, Math.PI / 2, 0);
+        BK.box('#55b255', 0.96, 0.62, oz, 0.92, 0.1, 0.08);
+        BK.box('#1f2830', 0.52, 0.85, oz, 0.1, 0.46, 0.48);
+        BK.box('#1f2830', 1.28, 0.86, oz, 0.22, 0.1, 0.16);
+      }
+    }
+    CL.commit(true);
+  }
+
+  // =========================================================================
+  // 6. SEASONAL FOUNTAIN WATER PLUMES (Soft Tiered Frothy Cascades & Ripples)
+  // =========================================================================
+  const fountainSprayGroup = new THREE.Group();
+  poiGroup.add(fountainSprayGroup);
+  const sprayMeshes = [];
+  {
+    const sprayMat = new THREE.MeshBasicMaterial({
+      color: '#eaf7ff',
+      transparent: true,
+      opacity: 0.56,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const mistMat = new THREE.MeshBasicMaterial({
+      color: '#c4e7fa',
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: '#dff4ff',
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false,
+    });
+    const crownGeo = new THREE.SphereGeometry(0.45, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    const tierGeo = new THREE.CylinderGeometry(0.28, 0.62, 0.52, 16, 1, true);
+    const rippleGeo = new THREE.RingGeometry(0.44, 0.52, 28).rotateX(-Math.PI / 2);
+
+    for (const p of pois) {
+      if (p.k !== 'f') continue;
+      const R = clamp(p.r || 1.8, 1.2, 14);
+      const scale = clamp(R * 0.34, 0.85, 1.85);
+      const fg = new THREE.Group();
+      fg.position.set(p.x, 0, p.z);
+      // Graceful frothy top water dome + cascading bell-shaped sheets over stone tiers.
+      const center = new THREE.Mesh(crownGeo, sprayMat);
+      center.position.y = 1.92;
+      center.scale.set(scale * 0.72, scale * 1.15, scale * 0.72);
+      fg.add(center);
+      const upperSheet = new THREE.Mesh(tierGeo, mistMat);
+      upperSheet.position.y = 1.48;
+      upperSheet.scale.set(scale * 0.76, scale * 0.78, scale * 0.76);
+      fg.add(upperSheet);
+      const lowerSheet = new THREE.Mesh(tierGeo, mistMat);
+      lowerSheet.position.y = 0.88;
+      lowerSheet.scale.set(scale * 1.25, scale * 0.96, scale * 1.25);
+      fg.add(lowerSheet);
+      // Concentric water surface ripple rings.
+      const ripple = new THREE.Mesh(rippleGeo, ringMat);
+      ripple.position.y = 0.52;
+      ripple.scale.setScalar(clamp(R * 0.65, 0.8, 7.5));
+      fg.add(ripple);
+      fountainSprayGroup.add(fg);
+      sprayMeshes.push({ fg, center, ripple, baseScale: scale, baseR: clamp(R * 0.65, 0.8, 7.5) });
+    }
+  }
+
+  // Clean up scratch unit geometries now that all static buffers are baked.
+  for (const g of [unitBox, unitCyl8, unitCyl14, unitCone, unitDome, unitSphere]) g.dispose();
+
+  // Dynamic sync hook called from scene.onBeforeRender (zero extra animation loop in map mode).
+  const nightGlows = [cRoofRes.glow, xRoofRes.glow, lmRes.glow, xlmRes.glow, tfRes.glow].filter(Boolean);
+  for (const ch of [streetLampGlowGroup, campusLifeGroup, mapTramsGroup, fieldGroup]) {
+    for (const m of ch.children) if (m.material?.transparent) nightGlows.push(m);
+  }
+  scene.userData.syncDetail = () => {
+    const isReal = state.mode === 'real';
+    const walking = !!campusWalk.active;
+    const dist = camera.position.distanceTo(controls.target);
+    const night = winUniforms.uNight.value;
+
+    campusRoofGroup.visible = isReal;
+    contextRoofGroup.visible = isReal;
+    landmarkGroup.visible = isReal;
+    contextLandmarkGroup.visible = isReal;
+
+    // Map-mode streetcars show when exploring the map, and yield to live animated trams in Walk Mode.
+    mapTramsGroup.visible = !walking && dist < 2100;
+    // Fine roadside fixtures stay crisp up close & in overview, hiding beyond 1450m.
+    const showStreetProps = walking || dist < 1450;
+    fineStreetGroup.visible = showStreetProps;
+    streetLampGlowGroup.visible = showStreetProps && night > 0.05;
+    campusLifeGroup.visible = isReal && (walking || dist < 1600);
+    fieldGroup.visible = isReal && (walking || dist < 2400);
+
+    // Sync night emissives smoothly with twilight/night progression.
+    const glowAlpha = clamp(night * 1.15, 0, 1);
+    for (const m of nightGlows) {
+      m.visible = glowAlpha > 0.02;
+      if (m.visible) m.material.opacity = glowAlpha;
+    }
+
+    // Seasonal fountain sprays (active May 15 – Oct 14, gently animated in Walk Mode).
+    const fountainsOn = waterSeason === 'true';
+    fountainSprayGroup.visible = fountainsOn;
+    if (fountainsOn && walking && !reduceMotion) {
+      const t = performance.now() * 0.004;
+      for (let i = 0; i < sprayMeshes.length; i++) {
+        const s = sprayMeshes[i];
+        const pulse = 0.92 + 0.12 * Math.sin(t + i * 1.7);
+        s.center.scale.set(s.baseScale * 0.65, s.baseScale * 0.95 * pulse, s.baseScale * 0.65);
+        const rp = 0.85 + 0.25 * ((t * 0.35 + i * 0.23) % 1);
+        s.ripple.scale.setScalar(s.baseR * rp);
+      }
+    }
   };
 }
 
@@ -9700,6 +11163,8 @@ function createWalkWorld(data) {
   furnish(-5.33, 170.08, -0.64, 'banner', 0);
   furnish(-14.36, 163.85, 0.92, 'sign', 0);
   furnish(-4.03, 179, 0.11, 'lamp', 0);
+  furnish(-12.6, 176.2, 0.72, 'planter', 0);
+  furnish(-2.2, 166.5, -0.45, 'bikerack', 0);
   let nextFitting = 0;
   for (const line of data.roads.path || [])
     eachEdge(line, false, (a, b, c, d) => {
@@ -9707,7 +11172,7 @@ function createWalkWorld(data) {
         dz = d - b,
         len = Math.hypot(dx, dz);
       if (len < 10) return;
-      for (let f = 5; f < len; f += 27) {
+      for (let f = 5; f < len; f += 24) {
         const side = (nextFitting++ % 2) * 2 - 1;
         const x = a + left + (f * dx - 3.16 * side * dz) / len,
           z = b - top + (f * dz + 3.16 * side * dx) / len;
@@ -9717,10 +11182,24 @@ function createWalkWorld(data) {
           x,
           z,
           angle,
-          ['lamp', 'bench', 'banner', 'lamp', 'bench', 'lamp', 'bin', 'banner', 'lamp', 'sign', 'lamp'][
-            nextFitting % 11
-          ],
-          20,
+          [
+            'lamp',
+            'bench',
+            'planter',
+            'banner',
+            'bikerack',
+            'lamp',
+            'bench',
+            'bin',
+            'hydrant',
+            'banner',
+            'planter',
+            'lamp',
+            'sign',
+            'postbox',
+            'lamp',
+          ][nextFitting % 15],
+          18,
         );
       }
     });
@@ -10717,6 +12196,18 @@ function campusFront(art, node, b) {
     white = '#e6e1cf',
     metal = '#435660';
   const stone = ['#c8ae8a', '#dec49b', '#d2ae82', '#bda07f'];
+  const addresses = {
+    LM: '80 ST. GEORGE ST',
+    BA: '40 ST. GEORGE ST',
+    SS: '100 ST. GEORGE ST',
+    MP: '60 ST. GEORGE ST',
+    UC: '15 KING’S COLLEGE CIR',
+    MY: '55 ST. GEORGE ST',
+    ES: '33 WILLCOCKS ST',
+    GB: '35 ST. GEORGE ST',
+    SF: '10 KING’S COLLEGE RD',
+    CH: '31 KING’S COLLEGE CIR',
+  };
   const old = ['UC', 'CH', 'SF'].includes(b.code);
   const glazed = ['LM', 'BA', 'MY', 'MP'].includes(b.code);
   const deck = { UC: 11, CH: 7, SF: 8, BA: 6 }[b.code] || 5;
@@ -10728,6 +12219,94 @@ function campusFront(art, node, b) {
       panel(old ? '#906f4f' : '#5d7881', s * 1.94, -0.022, row * 0.828 + 0.414, 0.168, 0.071, 0.817);
       if (row % 2) panel('#fff3d1', s * 1.94, 0.021, row * 0.828 + 0.414, 0.095, 0.012, 0.241, true);
     }
+  }
+  // Yellow accessible tactile warning strip cleanly forward of the doorway threshold mat,
+  // plus flanking limestone entrance planters (set forward so they never clip heritage columns!).
+  panel('#deb639', 0, 0.022, 1.68, 3.45, 0.014, 0.24);
+  const shrubGeo = art.own(new THREE.IcosahedronGeometry(0.24, 1));
+  const shrubMats = ['#386b47', '#4a7f4e', '#2d5c42', '#5c8f52'].map((c) =>
+    art.own(new THREE.MeshLambertMaterial({ color: c, flatShading: true })),
+  );
+  for (const s of [-1, 1]) {
+    const px = s * (old ? 3.52 : 3.22);
+    const pz = old ? 1.18 : 0.96;
+    panel(old ? '#c9baa0' : '#aeb5b8', px, 0.34, pz, 0.86, 0.68, 0.78);
+    panel(old ? '#dfd4be' : '#cfd5d8', px, 0.71, pz, 0.94, 0.08, 0.86);
+    panel('#483930', px, 0.75, pz, 0.74, 0.05, 0.66);
+    // Layered organic rounded foliage dome instead of blocky cubes.
+    for (let j = 0; j < 5; j++) {
+      const a = j * 1.57 + s * 0.4;
+      const r = j === 0 ? 0 : 0.19;
+      const m = new THREE.Mesh(shrubGeo, shrubMats[j % 4]);
+      m.position.set(px + Math.cos(a) * r, j === 0 ? 1.02 : 0.92, pz + Math.sin(a) * r * 0.82);
+      m.scale.setScalar(j === 0 ? 1.18 : 0.82);
+      node.add(m);
+    }
+  }
+  // Engraved U of T street-address plaque mounted cleanly on the entrance canopy front fascia
+  // (100% clear of columns, lanterns, and windows on all 10 buildings!).
+  if (addresses[b.code]) {
+    panel(brass, 0, 3.7, 1.815, 2.38, 0.27, 0.04);
+    sign(
+      node,
+      0,
+      3.7,
+      1.845,
+      2.3,
+      0.22,
+      plaque(addresses[b.code] + '   ·   ' + b.code, null, '#142a40', '#f6e7c5'),
+      0,
+      448,
+    );
+  }
+  // Freestanding illuminated Campus Notice Pedestal cleanly clear of planters, windows & columns!
+  {
+    const nx = old ? -4.85 : -4.55;
+    const nz = old ? 1.45 : 1.28;
+    panel(old ? '#382a22' : dark, nx - 0.56, 0.88, nz, 0.09, 1.76, 0.09);
+    panel(old ? '#382a22' : dark, nx + 0.56, 0.88, nz, 0.09, 1.76, 0.09);
+    panel(old ? '#5f4331' : dark, nx, 1.56, nz, 1.3, 1.06, 0.12);
+    panel(brass, nx, 2.11, nz, 1.36, 0.05, 0.16);
+    panel('#fff3cf', nx, 2.04, nz + 0.07, 1.18, 0.04, 0.05, true);
+    sign(
+      node,
+      nx,
+      1.55,
+      nz + 0.072,
+      1.18,
+      0.92,
+      (c, w, h) => {
+        c.fillStyle = '#ede7d8';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = b.colour;
+        c.fillRect(0, 0, w, h * 0.17);
+        c.fillStyle = '#fff';
+        c.font = 'bold 26px system-ui';
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillText(b.code + '  NOTICE BOARD', 18, h * 0.09);
+        const cards = [
+          [18, 62, 130, 140, '#ffffff', b.colour, 'SEMINAR'],
+          [162, 62, 130, 140, '#fff7e2', '#c85a32', 'CLUB FAIR'],
+          [306, 62, 130, 140, '#eef5fb', '#1d568c', 'TUTORIALS'],
+          [18, 216, 200, 118, '#f7f9f2', '#266d50', 'CAMPUS WALK'],
+          [232, 216, 204, 118, '#fcf2f5', '#7c2b48', 'HOURS 07-22'],
+        ];
+        for (const [x, y, cw, ch, bg, bar, txt] of cards) {
+          c.fillStyle = bg;
+          c.fillRect(x, y, cw, ch);
+          c.fillStyle = bar;
+          c.fillRect(x, y, cw, 24);
+          c.fillStyle = '#fff';
+          c.font = 'bold 14px system-ui';
+          c.fillText(txt, x + 8, y + 12);
+          c.fillStyle = '#9aa6b0';
+          for (let ly = y + 38; ly < y + ch - 14; ly += 16) c.fillRect(x + 10, ly, cw * (0.55 + ((ly * 7) % 30) / 100), 5);
+        }
+      },
+      0,
+      456,
+    );
   }
   function lantern(x, y, h) {
     panel(dark, x, y, 0.47, 0.4, h + 0.15, 0.21);
@@ -10926,7 +12505,7 @@ function facultyMark(c, b, x, y, r, colour) {
   c.restore();
 }
 function facultyHall(art, b, plan, shell) {
-  const { box, group, sign, own } = art;
+  const { box, group, sign, plaque, own } = art;
   const gilt = '#c89654',
     walnut = '#775036',
     oak = '#b77f51',
@@ -11137,6 +12716,72 @@ function facultyHall(art, b, plan, shell) {
     );
   }
   if (classic && plan.axial) arcStones(art, shell, 0, 1.788, -4.536, 2.548, 0.254, 0.467, bone, 27);
+
+  // Elkay-style hydration & water bottle refill station on the west lobby wall (flush, clear of bench & door).
+  {
+    const hydro = group(-7.37, 0, 8.58, Math.PI / 2);
+    box(hydro, '#8b99a2', 0, 1.18, 0, 0.68, 1.32, 0.16);
+    box(hydro, '#c5d0d6', 0, 1.48, 0.06, 0.56, 0.56, 0.08);
+    box(hydro, '#1e303c', 0, 1.48, 0.09, 0.4, 0.42, 0.04);
+    // Glowing green "bottles saved" LED counter + nozzle + stainless basin.
+    box(hydro, '#30b572', 0, 1.71, 0.11, 0.24, 0.07, 0.02, true);
+    box(hydro, '#d5dee2', 0, 1.62, 0.12, 0.05, 0.07, 0.06);
+    box(hydro, '#b4c0c6', 0, 0.94, 0.13, 0.62, 0.14, 0.28);
+    box(hydro, '#5e6d76', 0, 1.02, 0.16, 0.46, 0.02, 0.18);
+    sign(hydro, 0, 2.02, 0.06, 0.72, 0.24, plaque('REFILL STATION', 'HYDRATION', '#145a52'), 0, 224);
+  }
+  // Campus student bulletin board with pinned club flyers on the east lobby wall.
+  {
+    const pin = group(7.37, 0, 8.58, -Math.PI / 2);
+    box(pin, classic ? walnut : beam, 0, 1.78, 0, 1.56, 1.14, 0.08);
+    sign(
+      pin,
+      0,
+      1.78,
+      0.052,
+      1.44,
+      1.02,
+      (c, w, h) => {
+        c.fillStyle = '#c59c6c';
+        c.fillRect(0, 0, w, h);
+        const flyers = [
+          [22, 22, 118, 134, '#fff8e8', '#15447a', 'CHESS CLUB'],
+          [156, 18, 126, 142, '#f0fbf6', '#0e6d5b', 'LAB SAFETY'],
+          [298, 28, 120, 124, '#fff2f4', '#9e2b4b', 'CONCERT'],
+          [34, 174, 146, 116, '#eef4ff', '#2759a8', 'STUDY GROUP'],
+          [198, 176, 108, 118, '#fef6e4', '#c96f24', 'COFFEE'],
+          [322, 168, 102, 124, '#f5f1ff', '#5c3c94', 'HACKATHON'],
+        ];
+        for (const [x, y, fw, fh, bg, hd, label] of flyers) {
+          c.fillStyle = '#00000022';
+          c.fillRect(x + 4, y + 4, fw, fh);
+          c.fillStyle = bg;
+          c.fillRect(x, y, fw, fh);
+          c.fillStyle = hd;
+          c.fillRect(x, y, fw, 24);
+          c.fillStyle = '#fff';
+          c.font = 'bold 13px system-ui';
+          c.fillText(label, x + 7, y + 16);
+          c.fillStyle = '#8b969e';
+          for (let ly = y + 36; ly < y + fh - 12; ly += 15) c.fillRect(x + 8, ly, fw * 0.72, 4);
+          c.fillStyle = '#d9382e';
+          c.beginPath();
+          c.arc(x + fw / 2, y + 6, 4.5, 0, Math.PI * 2);
+          c.fill();
+        }
+      },
+      0,
+      456,
+    );
+  }
+  // Glowing green overhead EXIT blade sign in the corridor.
+  {
+    const ex = group(0, 4.18, -plan.north * 0.45);
+    box(ex, '#1b2c35', 0, 0.25, 0, 0.78, 0.06, 0.14);
+    box(ex, '#156b4d', 0, 0, 0, 0.72, 0.28, 0.08);
+    box(ex, '#a8ffd8', 0, 0, 0.044, 0.56, 0.16, 0.012, true);
+    box(ex, '#a8ffd8', 0, 0, -0.044, 0.56, 0.16, 0.012, true);
+  }
 }
 function theatreFinish(art, b, node) {
   const { box, group } = art;
@@ -11227,6 +12872,41 @@ function theatreFinish(art, b, node) {
       }
     }
     box(wall, b.colour, 0, 3.567, 0.023, 16.378, 0.067, 0.11);
+  }
+  // Lecturer's desk accessories (exact tabletop y = -0.1715, x = -3.35, z = -14.19 in theatre space).
+  {
+    // Open brushed-aluminum laptop with glowing lecture slide screen on the left side of the desk.
+    const lap = group(-4.04, -0.168, -14.18, 0.24, node);
+    box(lap, '#c6ced4', 0, 0.012, 0, 0.34, 0.018, 0.23);
+    box(lap, '#2d3740', 0, 0.022, 0.01, 0.29, 0.006, 0.14);
+    box(lap, '#b8c2c9', 0, 0.115, -0.135, 0.34, 0.22, 0.014, false, [-0.28, 0, 0]);
+    box(lap, '#e4f2ff', 0, 0.115, -0.125, 0.3, 0.185, 0.008, true, [-0.28, 0, 0]);
+    // Stack of printed lecture notes + reference textbook on the right side of the desk.
+    box(node, '#8b2f3c', -2.54, -0.148, -14.24, 0.24, 0.042, 0.31, false, [0, -0.14, 0]);
+    box(node, '#f6f3e8', -2.55, -0.116, -14.23, 0.21, 0.022, 0.28, false, [0, 0.08, 0]);
+    // Blue U of T ceramic coffee mug & stainless water bottle.
+    box(node, '#154175', -2.44, -0.118, -13.94, 0.085, 0.105, 0.085);
+    box(node, '#3c291d', -2.44, -0.068, -13.94, 0.068, 0.01, 0.068);
+    box(node, '#5b9ea6', -2.28, -0.06, -14.02, 0.072, 0.22, 0.072);
+    box(node, '#23323d', -2.28, 0.065, -14.02, 0.056, 0.036, 0.056);
+  }
+  // Chalkboard trays: colorful chalk sticks & felt wooden eraser resting on both rails (y = -0.512).
+  for (const s of [-1, 1]) {
+    box(node, '#523c2a', s * 4.45, -0.485, -15.96, 0.16, 0.045, 0.055);
+    box(node, '#c7a47c', s * 4.45, -0.456, -15.96, 0.16, 0.018, 0.055);
+    const chalkCols = ['#f7f7f0', '#ffe378', '#8ce0d8', '#f6a89c'];
+    for (let k = 0; k < 4; k++) {
+      box(node, chalkCols[k], s * (4.95 + k * 0.16), -0.495, -15.96, 0.095, 0.018, 0.018, false, [0, 0.2 * k, 0]);
+    }
+    // Glowing green front-corner EXIT safety signs.
+    box(node, '#186a4c', s * 6.08, 3.88, -15.96, 0.56, 0.22, 0.06);
+    box(node, '#b4ffde', s * 6.08, 3.88, -15.92, 0.44, 0.13, 0.014, true);
+  }
+  // Front-stage overhead track spotlight bar illuminating the screen & chalkboards.
+  box(node, '#26343e', 0, 4.46, -13.65, 10.6, 0.06, 0.07);
+  for (const sx of [-4.6, -2.8, -1.0, 1.0, 2.8, 4.6]) {
+    box(node, '#1c2832', sx, 4.35, -13.65, 0.13, 0.18, 0.22, false, [0.45, 0, 0]);
+    box(node, '#fff4cf', sx, 4.29, -13.74, 0.09, 0.09, 0.02, true, [0.45, 0, 0]);
   }
 }
 
@@ -11765,6 +13445,59 @@ function buildTeachingScene(plan, kit) {
   }
 
   facultyHall(art, b, plan, shell);
+  // Real-time Toronto analog wall clocks (lobby + every lecture hall), synced via live tor().
+  const clocks = [];
+  function wallClock(host, x, y, z, diameter = 0.72) {
+    const face = sign(host, x, y, z, diameter, diameter, () => {}, 0, 192);
+    face.material.transparent = true;
+    const tex = face.material.map;
+    const canvas = tex.image;
+    const ctx = canvas.getContext('2d');
+    const draw = (mins) => {
+      const S = canvas.width, r = S * 0.46;
+      ctx.clearRect(0, 0, S, S);
+      ctx.save();
+      ctx.translate(S / 2, S / 2);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#faf7ef';
+      ctx.fill();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = stone ? '#76452f' : '#1d3443';
+      ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        ctx.strokeStyle = i % 3 === 0 ? '#182b3a' : '#7b8a94';
+        ctx.lineWidth = i % 3 === 0 ? 5 : 2.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.sin(a) * r * 0.74, -Math.cos(a) * r * 0.74);
+        ctx.lineTo(Math.sin(a) * r * 0.88, -Math.cos(a) * r * 0.88);
+        ctx.stroke();
+      }
+      const hAng = (((mins / 60) % 12) / 12) * Math.PI * 2;
+      const mAng = ((mins % 60) / 60) * Math.PI * 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#182b3a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.sin(hAng) * r * 0.5, -Math.cos(hAng) * r * 0.5);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.sin(mAng) * r * 0.72, -Math.cos(mAng) * r * 0.72);
+      ctx.stroke();
+      ctx.fillStyle = b.colour;
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      tex.needsUpdate = true;
+    };
+    clocks.push(draw);
+  }
+  wallClock(shell, -5.25, 4.02, 0.16, 0.74);
   const theatres = [],
     screens = new Map();
   function annotate(room, node) {
@@ -11891,14 +13624,22 @@ function buildTeachingScene(plan, kit) {
     }
     annotate(room, theatre);
     theatreFinish(art, b, theatre);
+    wallClock(theatre, 0, 3.84, -15.96, 0.68);
     theatres.push({ room, theatre });
   }
   art.prepare();
   const eyeTarget = new THREE.Vector3(),
     ray = new THREE.Vector3();
   let boom = 3.6,
-    prevY = 0;
+    prevY = 0,
+    lastClockMin = -1;
   function follow(p, view, dt, walkers) {
+    const nowP = tor(Date.now());
+    const mins = nowP.h * 60 + nowP.mi;
+    if (mins !== lastClockMin) {
+      lastClockMin = mins;
+      for (const drawClock of clocks) drawClock(mins);
+    }
     const seated = p.seated;
     if (seated) p = seated;
     const inside = plan.roomAt(p);
@@ -13420,6 +15161,61 @@ function campusPark(world) {
     box(brass, 0, 2.67, 0, 1.29, 0.064, 0.154);
     finish();
   }
+  // Classic U of T carved limestone street planter with soil bed (seasonal flowers instanced on top).
+  {
+    const { box, finish } = start('planter');
+    box('#b5aa96', 0, 0.09, 0, 1.18, 0.18, 1.18);
+    box('#cfc4ae', 0, 0.44, 0, 1.04, 0.54, 1.04);
+    box('#dfd5c2', 0, 0.74, 0, 1.16, 0.11, 1.16);
+    box('#4e3f35', 0, 0.76, 0, 0.94, 0.06, 0.94);
+    for (const s of [-1, 1]) {
+      box('#b5aa96', 0, 0.44, s * 0.53, 0.72, 0.34, 0.04);
+      box('#b5aa96', s * 0.53, 0.44, 0, 0.04, 0.34, 0.72);
+    }
+    finish();
+  }
+  // Signature Toronto Post-and-Ring bike rack with a locked student commuter bicycle!
+  {
+    const { box, tube, finish } = start('bikerack');
+    tube('#52606a', 0, 0.45, 0, 0.11, 0.9, 0.11);
+    tube('#334049', 0, 0.05, 0, 0.24, 0.1, 0.24);
+    // Cast-aluminum Toronto bike ring encircling the post.
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      box('#62727c', Math.cos(a) * 0.24, 0.68 + Math.sin(a) * 0.24, 0, 0.06, 0.19, 0.05, 0, a);
+    }
+    // Parked campus bicycle leaning neatly beside the post.
+    tube('#212930', -0.42, 0.33, 0.34, 0.62, 0.07, 0.62, Math.PI / 2, 0);
+    tube('#212930', 0.46, 0.33, 0.34, 0.62, 0.07, 0.62, Math.PI / 2, 0);
+    box('#286a9e', 0.02, 0.61, 0.34, 0.88, 0.06, 0.05, 0, 0.05);
+    box('#286a9e', -0.18, 0.56, 0.34, 0.06, 0.54, 0.05, 0, 0.25);
+    box('#286a9e', 0.36, 0.58, 0.34, 0.06, 0.58, 0.05, 0, -0.22);
+    box('#252d34', -0.25, 0.84, 0.34, 0.22, 0.06, 0.14);
+    box('#9aa6ad', 0.34, 0.88, 0.34, 0.05, 0.05, 0.44);
+    finish();
+  }
+  // Classic Toronto bright-yellow & red cast-iron fire hydrant.
+  {
+    const { box, tube, finish } = start('hydrant');
+    tube('#c9322b', 0, 0.08, 0, 0.4, 0.16, 0.4);
+    tube('#e3b327', 0, 0.46, 0, 0.32, 0.64, 0.32);
+    tube('#c9322b', 0, 0.82, 0, 0.38, 0.14, 0.38);
+    tube('#c9322b', 0, 0.92, 0, 0.24, 0.12, 0.24);
+    tube('#dce2e6', 0, 1.0, 0, 0.1, 0.08, 0.1);
+    for (const s of [-1, 1]) tube('#c9322b', s * 0.2, 0.56, 0, 0.14, 0.14, 0.14, 0, Math.PI / 2);
+    box('#dce2e6', 0, 0.54, 0.19, 0.16, 0.16, 0.12);
+    finish();
+  }
+  // Iconic Canada Post scarlet street mailbox on pedestal.
+  {
+    const { box, tube, finish } = start('postbox');
+    tube('#28343d', 0, 0.28, 0, 0.24, 0.56, 0.24);
+    box('#c82c2b', 0, 0.88, 0, 0.54, 0.72, 0.52);
+    box('#f2f1eb', 0, 0.76, 0.268, 0.48, 0.11, 0.02);
+    box('#b02120', 0, 1.3, 0.04, 0.58, 0.16, 0.6, 0.18, 0);
+    box('#1f2830', 0, 1.12, 0.27, 0.38, 0.08, 0.04);
+    finish();
+  }
   function field(kind, g, m, n = 128) {
     own(g);
     own(m);
@@ -13449,24 +15245,41 @@ function campusPark(world) {
     c.fillStyle = '#103967';
     c.fillRect(0, 0, w, h);
     c.fillStyle = '#d99e49';
-    c.fillRect(0, 0, w, 11);
+    c.fillRect(0, 0, w, 12);
     c.fillRect(0, h - 14, w, 14);
+    c.strokeStyle = '#d99e4988';
+    c.lineWidth = 4;
+    c.strokeRect(14, 24, w - 28, h - 48);
+    // Subtle heraldic crest frame around the U of T 'T'.
+    c.beginPath();
+    c.moveTo(64, 62);
+    c.lineTo(192, 62);
+    c.lineTo(192, 174);
+    c.quadraticCurveTo(192, 232, 128, 254);
+    c.quadraticCurveTo(64, 232, 64, 174);
+    c.closePath();
+    c.strokeStyle = '#f4bd61';
+    c.lineWidth = 5;
+    c.stroke();
     c.fillStyle = '#ffffff';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = 'bold 174px Georgia';
-    c.fillText('T', 128, 151);
+    c.font = 'bold 148px Georgia';
+    c.fillText('T', 128, 154);
     c.fillStyle = '#abcfee';
     c.font = 'bold 26px system-ui';
-    c.fillText('ST. GEORGE', 128, 311);
+    c.fillText('ST. GEORGE', 128, 316);
     c.font = 'bold 19px system-ui';
-    c.fillText('TORONTO', 128, 356);
+    c.fillText('TORONTO', 128, 360);
     c.beginPath();
-    c.moveTo(72, 402);
-    c.lineTo(184, 402);
+    c.moveTo(68, 404);
+    c.lineTo(188, 404);
     c.lineWidth = 3;
     c.strokeStyle = '#f4bd61';
     c.stroke();
+    c.fillStyle = '#e8c47a';
+    c.font = 'italic 18px Georgia';
+    c.fillText('Est. 1827', 128, 436);
   });
   field('flags', new THREE.PlaneGeometry(0.784, 1.56), new THREE.MeshLambertMaterial({ map: flag }));
   const indexMap = surface(360, 456, (c, w, h) => {
@@ -13539,7 +15352,13 @@ function campusPark(world) {
     new THREE.MeshLambertMaterial({ flatShading: true }),
     1134,
   );
-  bark.receiveShadow = clusters.receiveShadow = bunch.receiveShadow = true;
+  const blooms = field(
+    'blooms',
+    new THREE.IcosahedronGeometry(1, 0),
+    new THREE.MeshLambertMaterial({ flatShading: true }),
+    420,
+  );
+  bark.receiveShadow = clusters.receiveShadow = bunch.receiveShadow = blooms.receiveShadow = true;
   const pos = new THREE.Vector3(),
     up = new THREE.Vector3(0, 1, 0);
   const lamps = [];
@@ -13595,6 +15414,24 @@ function campusPark(world) {
               z + 0.061 * s * Math.cos(angle),
               angle + (s === 1 ? 0 : Math.PI),
             );
+        if (kind === 'planter' && blooms.count < 410) {
+          const palette = snowy
+            ? ['#52725e', '#d6e4ec', '#4a6b55', '#e4eef5']
+            : name === 'spring'
+              ? ['#53854c', '#f282a4', '#f8d262', '#e86888']
+              : ['#567d46', '#e07b2e', '#ebb438', '#bf4528'];
+          for (let j = 0; j < 7 && blooms.count < 420; j++) {
+            const r = j === 0 ? 0 : 0.28;
+            const a = j * 1.047 + angle;
+            dummy.position.set(x + r * Math.cos(a), j === 0 ? 1.04 : 0.92 + (j % 2) * 0.06, z + r * Math.sin(a));
+            const sc = j === 0 ? 0.34 : 0.21;
+            dummy.scale.set(sc, sc * (j === 0 ? 0.85 : 0.72), sc);
+            dummy.rotation.set(0.2 * j, a, 0.15);
+            dummy.updateMatrix();
+            blooms.setMatrixAt(blooms.count, dummy.matrix);
+            blooms.setColorAt(blooms.count++, new THREE.Color(palette[j % palette.length]));
+          }
+        }
       }
       const trees = crowns.userData.base;
       for (let i = 0; i < trees.length; i++) {
@@ -14134,6 +15971,7 @@ function campusAtmosphere(world, bounce, detail) {
     if (sunset) sunDir.y = Math.max(0.155, sunDir.y);
     sunDir.normalize();
     sun.castShadow = !rain;
+    win.uSnow.value = snow ? 0.92 : 0;
     if (rain) win.uNight.value = 0.77;
     if (sunset) win.uNight.value = 0.57;
     scene.fog.color.set(c.horizon);
@@ -14177,6 +16015,7 @@ function campusAtmosphere(world, bounce, detail) {
     group.removeFromParent();
     for (const { m, base } of colours) m.material.color.copy(base);
     for (const m of owned) m.dispose();
+    win.uSnow.value = 0;
     delete scene.userData.walkFog;
     treeSeason = '';
   }
@@ -14272,19 +16111,121 @@ function campusParticles(group, own) {
       210,
     ),
   );
-  for (const o of [rain, snow, leaves, splashes]) {
+  // Subtle sky-reflecting wet rain puddles on paths during rain weather.
+  const puddleSheet = document.createElement('canvas');
+  puddleSheet.width = puddleSheet.height = 64;
+  const pc = puddleSheet.getContext('2d');
+  const pg = pc.createRadialGradient(32, 32, 4, 32, 32, 30);
+  pg.addColorStop(0, 'rgba(130,172,202,0.52)');
+  pg.addColorStop(0.62, 'rgba(110,148,178,0.34)');
+  pg.addColorStop(1, 'rgba(110,148,178,0)');
+  pc.fillStyle = pg;
+  pc.fillRect(0, 0, 64, 64);
+  const puddles = own(
+    new THREE.InstancedMesh(
+      own(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+      own(
+        new THREE.MeshBasicMaterial({
+          map: own(new THREE.CanvasTexture(puddleSheet)),
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false,
+        }),
+      ),
+      32,
+    ),
+  );
+  puddles.renderOrder = -2;
+  // Gliding campus birds wheeling high over St. George during calm daylight/dusk.
+  const wingGeo = own(new THREE.BufferGeometry());
+  wingGeo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+      [
+        0, 0, 0.22, -0.55, 0.12, -0.14, 0, 0, -0.1,
+        0, 0, 0.22, 0, 0, -0.1, 0.55, 0.12, -0.14,
+      ],
+      3,
+    ),
+  );
+  wingGeo.computeVertexNormals();
+  const birds = own(
+    new THREE.InstancedMesh(
+      wingGeo,
+      own(new THREE.MeshBasicMaterial({ color: '#273847', side: THREE.DoubleSide })),
+      14,
+    ),
+  );
+  // Warm golden dusk/night fireflies & soft ambient lantern motes near paths.
+  const fireflies = own(
+    new THREE.InstancedMesh(
+      own(new THREE.SphereGeometry(0.036, 6, 5)),
+      own(new THREE.MeshBasicMaterial({ color: '#ffe38c', toneMapped: false })),
+      42,
+    ),
+  );
+  for (const o of [rain, snow, leaves, splashes, puddles, birds, fireflies]) {
     o.frustumCulled = false;
     group.add(o);
   }
   const temp = new THREE.Object3D(),
     colour = new THREE.Color();
-  let old = '';
+  let old = '',
+    puddleCenter = null;
   const wrap = (x, r, w) => x - w * Math.floor((x - r + w * 0.5) / w);
   return (p, now, key) => {
     const t = now / 1000;
     rain.visible = splashes.visible = !reduceMotion && key === 'rain';
+    puddles.visible = key === 'rain';
     snow.visible = !reduceMotion && key === 'snow';
     leaves.visible = !reduceMotion && ['spring', 'autumn', 'sunset'].includes(key);
+    birds.visible = !reduceMotion && ['spring', 'autumn', 'sunset'].includes(key);
+    fireflies.visible = !reduceMotion && ['sunset', 'night'].includes(key);
+    if (puddles.visible && (!puddleCenter || Math.hypot(puddleCenter.x - p.x, puddleCenter.z - p.z) > 16)) {
+      puddleCenter = { x: p.x, z: p.z };
+      for (let i = 0; i < puddles.count; i++) {
+        const s = seeds[i + 50];
+        const rx = wrap(s.x * 1.1, p.x, 40), rz = wrap(s.z * 1.1, p.z, 40);
+        temp.position.set(rx, 0.016, rz);
+        temp.rotation.set(0, s.spin, 0);
+        temp.scale.set(1.6 + s.v * 1.1, 1, 1.1 + (s.phase % 1.4));
+        temp.updateMatrix();
+        puddles.setMatrixAt(i, temp.matrix);
+      }
+      puddles.instanceMatrix.needsUpdate = true;
+    }
+    if (birds.visible) {
+      for (let i = 0; i < birds.count; i++) {
+        const s = seeds[i + 120];
+        const a = t * (0.14 + 0.04 * s.v) + s.spin;
+        const rad = 22 + (i % 5) * 9;
+        const bx = p.x + Math.cos(a) * rad + Math.sin(t * 0.1 + i) * 6;
+        const bz = p.z + Math.sin(a) * rad;
+        const by = 22 + (i % 4) * 5.5 + Math.sin(t * 0.9 + s.phase) * 1.4;
+        temp.position.set(bx, by, bz);
+        temp.rotation.set(0, -a, Math.sin(t * 5.2 + s.phase) * 0.16);
+        const flap = 0.65 + 0.55 * Math.sin(t * 7.5 + s.phase);
+        temp.scale.set(0.95, flap, 0.95);
+        temp.updateMatrix();
+        birds.setMatrixAt(i, temp.matrix);
+      }
+      birds.instanceMatrix.needsUpdate = true;
+    }
+    if (fireflies.visible) {
+      for (let i = 0; i < fireflies.count; i++) {
+        const s = seeds[i + 200];
+        const fx = wrap(s.x + Math.sin(t * 0.55 + s.phase) * 1.8, p.x, 30);
+        const fz = wrap(s.z + Math.cos(t * 0.48 + s.spin) * 1.8, p.z, 30);
+        const fy = 0.65 + 1.9 * (0.5 + 0.5 * Math.sin(t * 0.72 + s.phase));
+        const pulse = 0.35 + 0.9 * Math.max(0, Math.sin(t * 2.4 + s.phase * 3));
+        temp.position.set(fx, fy, fz);
+        temp.rotation.set(0, 0, 0);
+        temp.scale.setScalar(pulse);
+        temp.updateMatrix();
+        fireflies.setMatrixAt(i, temp.matrix);
+      }
+      fireflies.instanceMatrix.needsUpdate = true;
+    }
     if (leaves.visible) {
       const blossom = key === 'spring';
       for (let i = 0; i < leaves.count; i++) {
@@ -18501,6 +20442,7 @@ function start(saved) {
     buildTrees();
     installSceneDetail();
     buildPois();
+    installCampusDetail();
     buildLabels();
     applyLang();
     setTime(saved.live === false && saved.t ? saved.t : Date.now(), true);

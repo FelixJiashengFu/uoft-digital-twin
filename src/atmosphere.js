@@ -169,6 +169,7 @@ function campusAtmosphere(world, bounce, detail) {
     if (sunset) sunDir.y = Math.max(0.155, sunDir.y);
     sunDir.normalize();
     sun.castShadow = !rain;
+    win.uSnow.value = snow ? 0.92 : 0;
     if (rain) win.uNight.value = 0.77;
     if (sunset) win.uNight.value = 0.57;
     scene.fog.color.set(c.horizon);
@@ -212,6 +213,7 @@ function campusAtmosphere(world, bounce, detail) {
     group.removeFromParent();
     for (const { m, base } of colours) m.material.color.copy(base);
     for (const m of owned) m.dispose();
+    win.uSnow.value = 0;
     delete scene.userData.walkFog;
     treeSeason = '';
   }
@@ -307,19 +309,121 @@ function campusParticles(group, own) {
       210,
     ),
   );
-  for (const o of [rain, snow, leaves, splashes]) {
+  // Subtle sky-reflecting wet rain puddles on paths during rain weather.
+  const puddleSheet = document.createElement('canvas');
+  puddleSheet.width = puddleSheet.height = 64;
+  const pc = puddleSheet.getContext('2d');
+  const pg = pc.createRadialGradient(32, 32, 4, 32, 32, 30);
+  pg.addColorStop(0, 'rgba(130,172,202,0.52)');
+  pg.addColorStop(0.62, 'rgba(110,148,178,0.34)');
+  pg.addColorStop(1, 'rgba(110,148,178,0)');
+  pc.fillStyle = pg;
+  pc.fillRect(0, 0, 64, 64);
+  const puddles = own(
+    new THREE.InstancedMesh(
+      own(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+      own(
+        new THREE.MeshBasicMaterial({
+          map: own(new THREE.CanvasTexture(puddleSheet)),
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false,
+        }),
+      ),
+      32,
+    ),
+  );
+  puddles.renderOrder = -2;
+  // Gliding campus birds wheeling high over St. George during calm daylight/dusk.
+  const wingGeo = own(new THREE.BufferGeometry());
+  wingGeo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+      [
+        0, 0, 0.22, -0.55, 0.12, -0.14, 0, 0, -0.1,
+        0, 0, 0.22, 0, 0, -0.1, 0.55, 0.12, -0.14,
+      ],
+      3,
+    ),
+  );
+  wingGeo.computeVertexNormals();
+  const birds = own(
+    new THREE.InstancedMesh(
+      wingGeo,
+      own(new THREE.MeshBasicMaterial({ color: '#273847', side: THREE.DoubleSide })),
+      14,
+    ),
+  );
+  // Warm golden dusk/night fireflies & soft ambient lantern motes near paths.
+  const fireflies = own(
+    new THREE.InstancedMesh(
+      own(new THREE.SphereGeometry(0.036, 6, 5)),
+      own(new THREE.MeshBasicMaterial({ color: '#ffe38c', toneMapped: false })),
+      42,
+    ),
+  );
+  for (const o of [rain, snow, leaves, splashes, puddles, birds, fireflies]) {
     o.frustumCulled = false;
     group.add(o);
   }
   const temp = new THREE.Object3D(),
     colour = new THREE.Color();
-  let old = '';
+  let old = '',
+    puddleCenter = null;
   const wrap = (x, r, w) => x - w * Math.floor((x - r + w * 0.5) / w);
   return (p, now, key) => {
     const t = now / 1000;
     rain.visible = splashes.visible = !reduceMotion && key === 'rain';
+    puddles.visible = key === 'rain';
     snow.visible = !reduceMotion && key === 'snow';
     leaves.visible = !reduceMotion && ['spring', 'autumn', 'sunset'].includes(key);
+    birds.visible = !reduceMotion && ['spring', 'autumn', 'sunset'].includes(key);
+    fireflies.visible = !reduceMotion && ['sunset', 'night'].includes(key);
+    if (puddles.visible && (!puddleCenter || Math.hypot(puddleCenter.x - p.x, puddleCenter.z - p.z) > 16)) {
+      puddleCenter = { x: p.x, z: p.z };
+      for (let i = 0; i < puddles.count; i++) {
+        const s = seeds[i + 50];
+        const rx = wrap(s.x * 1.1, p.x, 40), rz = wrap(s.z * 1.1, p.z, 40);
+        temp.position.set(rx, 0.016, rz);
+        temp.rotation.set(0, s.spin, 0);
+        temp.scale.set(1.6 + s.v * 1.1, 1, 1.1 + (s.phase % 1.4));
+        temp.updateMatrix();
+        puddles.setMatrixAt(i, temp.matrix);
+      }
+      puddles.instanceMatrix.needsUpdate = true;
+    }
+    if (birds.visible) {
+      for (let i = 0; i < birds.count; i++) {
+        const s = seeds[i + 120];
+        const a = t * (0.14 + 0.04 * s.v) + s.spin;
+        const rad = 22 + (i % 5) * 9;
+        const bx = p.x + Math.cos(a) * rad + Math.sin(t * 0.1 + i) * 6;
+        const bz = p.z + Math.sin(a) * rad;
+        const by = 22 + (i % 4) * 5.5 + Math.sin(t * 0.9 + s.phase) * 1.4;
+        temp.position.set(bx, by, bz);
+        temp.rotation.set(0, -a, Math.sin(t * 5.2 + s.phase) * 0.16);
+        const flap = 0.65 + 0.55 * Math.sin(t * 7.5 + s.phase);
+        temp.scale.set(0.95, flap, 0.95);
+        temp.updateMatrix();
+        birds.setMatrixAt(i, temp.matrix);
+      }
+      birds.instanceMatrix.needsUpdate = true;
+    }
+    if (fireflies.visible) {
+      for (let i = 0; i < fireflies.count; i++) {
+        const s = seeds[i + 200];
+        const fx = wrap(s.x + Math.sin(t * 0.55 + s.phase) * 1.8, p.x, 30);
+        const fz = wrap(s.z + Math.cos(t * 0.48 + s.spin) * 1.8, p.z, 30);
+        const fy = 0.65 + 1.9 * (0.5 + 0.5 * Math.sin(t * 0.72 + s.phase));
+        const pulse = 0.35 + 0.9 * Math.max(0, Math.sin(t * 2.4 + s.phase * 3));
+        temp.position.set(fx, fy, fz);
+        temp.rotation.set(0, 0, 0);
+        temp.scale.setScalar(pulse);
+        temp.updateMatrix();
+        fireflies.setMatrixAt(i, temp.matrix);
+      }
+      fireflies.instanceMatrix.needsUpdate = true;
+    }
     if (leaves.visible) {
       const blossom = key === 'spring';
       for (let i = 0; i < leaves.count; i++) {

@@ -1,72 +1,190 @@
 // Procedural visual detail only. Keep the footprint, roof, heights, picking mesh
 // and analysis colours intact. No extra scene textures are fetched.
 function installSceneDetail() {
-  // Bake one repeating tile per style. R scales the mapped wall colour, G
-  // adds blue skylight, B masks lit glazing. Mipmaps average the small details
-  // into a stable tone when one storey occupies only a couple of pixels.
+  // Bake crisp 256px repeating tiles per style. R scales the mapped wall/roof colour,
+  // G adds sky-reflection & specular glint, B masks lit night glazing. Mipmaps average
+  // fine masonry and mullions cleanly at overview range.
   function tile(style) {
+    const S = 256;
     const sheet = document.createElement('canvas');
-    sheet.width = sheet.height = 128;
+    sheet.width = sheet.height = S;
     const ctx = sheet.getContext('2d');
+    let seed = 41921 + style * 7919;
+    const rnd = () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
     const rect = (x, y, w, h, c) => {
       ctx.fillStyle = c;
       ctx.fillRect(x, y, w, h);
     };
-    const wall = (v) => 'rgb(' + v + ',0,0)';
-    rect(0, 0, 128, 128, wall(196));
-    if (!style) { // folded roof seams
-      for (let x = 0; x < 128; x += 32) {
-        rect(x, 0, 2, 128, wall(148));
-        rect(x + 2, 0, 1, 128, wall(232));
-      }
-      rect(0, 0, 128, 1, wall(156));
-    } else {
-      const arch = style === 2, modern = style >= 3;
-      if (!modern) {
-        const row = arch ? 12.8 : 4, brick = arch ? 32 : 12.8;
-        for (let i = 0; i * row < 128; i++) {
-          rect(0, i * row, 128, 0.7, wall(148));
-          for (let j = 0; j * brick < 128; j++) {
-            rect((j + (i % 2) * 0.5) * brick, i * row, 0.7, row, wall(152));
-          }
+    const wall = (v) => 'rgb(' + Math.max(0, Math.min(255, Math.round(v))) + ',0,0)';
+
+    if (style === 0) {
+      // Standing-seam pitched roof (copper, slate, zinc) with fine seam highlights and batten courses.
+      rect(0, 0, S, S, wall(196));
+      for (let y = 0; y < S; y += 32) {
+        rect(0, y, S, 2, wall(164));
+        rect(0, y + 2, S, 1, wall(212));
+        for (let x = 0; x < S; x += 32) {
+          rect(x + 2, y + 3, 28, 28, wall(188 + (rnd() - 0.5) * 18));
         }
       }
-      const width = [0, 60, 64, 100, 122][style], x = (128 - width) / 2;
-      const top = [0, 22, 16, 25, 9][style], bottom = modern ? 103 : 99;
-      // Lintel, reveal and projecting sill.
+      for (let x = 0; x < S; x += 32) {
+        rect(x, 0, 3, S, wall(132));
+        rect(x + 3, 0, 2, S, wall(238));
+        rect(x + 5, 0, 1, S, wall(174));
+      }
+    } else if (style === 5) {
+      // Flat roof membrane & gravel ballast panels with subtle tar seams and expansion joints.
+      rect(0, 0, S, S, wall(192));
+      for (let y = 0; y < S; y += 64) {
+        for (let x = 0; x < S; x += 64) {
+          rect(x, y, 64, 64, wall(184 + (rnd() - 0.5) * 20));
+        }
+      }
+      for (let i = 0; i < 480; i++) {
+        const v = 165 + rnd() * 50;
+        rect(rnd() * S, rnd() * S, 2 + rnd() * 3, 2 + rnd() * 3, wall(v));
+      }
+      for (let x = 0; x < S; x += 64) {
+        rect(x, 0, 2, S, wall(148));
+        rect(x + 2, 0, 1, S, wall(214));
+      }
+      for (let y = 0; y < S; y += 64) {
+        rect(0, y, S, 2, wall(150));
+      }
+    } else {
+      const arch = style === 2, modern = style >= 3, glass = style === 4;
+      rect(0, 0, S, S, wall(modern ? 194 : 196));
+
+      if (!modern) {
+        // Staggered brick (style 1) or Romanesque/Gothic ashlar stone courses (style 2).
+        const row = arch ? 24 : 8, brick = arch ? 64 : 24;
+        for (let i = 0; i * row < S; i++) {
+          const y = i * row;
+          for (let j = -1; j * brick < S + brick; j++) {
+            const bx = (j + (i % 2) * 0.5) * brick;
+            const shade = (arch ? 192 : 194) + (rnd() - 0.5) * (arch ? 26 : 30);
+            rect(bx, y, brick, row, wall(shade));
+            rect(bx, y, 1.2, row, wall(arch ? 142 : 148));
+          }
+          rect(0, y, S, arch ? 1.5 : 1.1, wall(arch ? 138 : 144));
+        }
+        // Subtle vertical stone pilaster / quoin framing along bay edges.
+        if (arch) {
+          rect(0, 0, 10, S, wall(212));
+          rect(S - 10, 0, 10, S, wall(212));
+          rect(10, 0, 2, S, wall(146));
+          rect(S - 12, 0, 2, S, wall(146));
+        }
+      } else if (!glass) {
+        // Brutalist / precast concrete vertical fluted fins and spandrel joints.
+        for (let x = 0; x < S; x += 16) {
+          rect(x, 0, 3, S, wall(168));
+          rect(x + 3, 0, 2, S, wall(216));
+        }
+        rect(0, 0, 16, S, wall(208));
+        rect(S - 16, 0, 16, S, wall(208));
+        rect(16, 0, 3, S, wall(132));
+        rect(S - 19, 0, 3, S, wall(132));
+      } else {
+        // Curtain-wall metallic spandrel band and anodized aluminum transom framing.
+        rect(0, 0, S, 34, wall(148));
+        rect(0, 224, S, 32, wall(136));
+        rect(0, 34, S, 3, wall(222));
+        rect(0, 221, S, 3, wall(210));
+      }
+
+      const width = [0, 118, 128, 200, 240][style], x = (S - width) / 2;
+      const top = [0, 44, 34, 48, 22][style], bottom = modern ? 210 : 200;
+
       const opening = (pad, color) => {
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.moveTo(x - pad, bottom);
-        if (arch) ctx.arc(64, top + width / 2, width / 2 + pad, Math.PI, 2 * Math.PI);
-        else { ctx.lineTo(x - pad, top - pad); ctx.lineTo(128 - x + pad, top - pad); }
-        ctx.lineTo(128 - x + pad, bottom);
+        if (arch) ctx.arc(S / 2, top + width / 2, width / 2 + pad, Math.PI, 2 * Math.PI);
+        else {
+          ctx.lineTo(x - pad, top - pad);
+          ctx.lineTo(S - x + pad, top - pad);
+        }
+        ctx.lineTo(S - x + pad, bottom);
         ctx.fill();
       };
-      opening(modern ? 3 : 6, wall(modern ? 118 : 236));
-      opening(2, wall(78));
+
+      // Stone hood/lintel surround + deep reveal shadow.
+      opening(modern ? 6 : 12, wall(modern ? 114 : 238));
+      opening(4, wall(64));
+
+      // Glazing: sky reflection in G channel, night interior luminance mask in B channel.
       const sky = ctx.createLinearGradient(0, top, 0, bottom);
-      sky.addColorStop(0, 'rgb(10,44,130)');
-      sky.addColorStop(0.12, 'rgb(12,164,218)');
-      sky.addColorStop(1, 'rgb(14,36,240)');
+      sky.addColorStop(0, 'rgb(8,52,135)');
+      sky.addColorStop(0.18, glass ? 'rgb(14,205,222)' : 'rgb(12,175,218)');
+      sky.addColorStop(0.55, glass ? 'rgb(18,145,244)' : 'rgb(14,108,238)');
+      sky.addColorStop(1, 'rgb(12,42,248)');
       opening(0, sky);
-      for (const u of (modern ? [0.33, 0.67] : [0.5])) rect(x + u * width - 1, top, 2, bottom - top, wall(118));
-      rect(x, top + (bottom - top) * 0.38, width, 2, wall(105));
-      rect(x - 5, bottom, width + 10, 3, wall(239));
-      rect(x - 5, bottom + 3, width + 10, 2, wall(110));
-      rect(0, 0, 128, 2, wall(142));
-      rect(0, 2, 128, 1, wall(227));
+
+      // Subtle interior Venetian blind / ceiling shadow strip in upper window pane.
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x, bottom);
+      if (arch) ctx.arc(S / 2, top + width / 2, width / 2, Math.PI, 2 * Math.PI);
+      else { ctx.lineTo(x, top); ctx.lineTo(S - x, top); }
+      ctx.lineTo(S - x, bottom);
+      ctx.clip();
+      for (let by = top + 6; by < top + (bottom - top) * 0.28; by += 6) {
+        rect(x, by, width, 2, 'rgba(30,20,10,0.22)');
+      }
+      // Subtle diagonal daylight highlight glint across glass.
+      ctx.fillStyle = 'rgba(0,48,0,0.28)';
+      ctx.beginPath();
+      ctx.moveTo(x + width * 0.12, top);
+      ctx.lineTo(x + width * 0.36, top);
+      ctx.lineTo(x + width * 0.08, bottom);
+      ctx.lineTo(x - width * 0.14, bottom);
+      ctx.fill();
+      ctx.restore();
+
+      // Mullions, transoms, Gothic tracery & sash bars.
+      const mColor = wall(glass ? 132 : modern ? 112 : 216);
+      const cols = glass ? [0.25, 0.5, 0.75] : modern ? [0.33, 0.67] : arch ? [0.33, 0.67] : [0.5];
+      for (const u of cols) rect(x + u * width - 2, top, 4, bottom - top, mColor);
+      rect(x, top + (bottom - top) * (arch ? 0.44 : 0.38), width, 4, wall(modern ? 104 : 185));
+      if (!modern) {
+        rect(x, top + (bottom - top) * 0.7, width, 2, wall(164));
+      }
+      // Keystone / decorative lintel header on brick & stone buildings.
+      if (style === 1) {
+        rect(x - 10, top - 16, width + 20, 12, wall(242));
+        rect(x - 10, top - 4, width + 20, 3, wall(118));
+        rect(S / 2 - 8, top - 18, 16, 16, wall(248));
+      } else if (arch) {
+        ctx.strokeStyle = wall(138);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(S / 2, top + width / 2, width / 2 + 7, Math.PI, 2 * Math.PI);
+        ctx.stroke();
+      }
+      // Projecting window sill & underside drop shadow.
+      rect(x - 10, bottom, width + 20, 7, wall(242));
+      rect(x - 10, bottom + 7, width + 20, 5, wall(102));
+      // Floor-slab stringcourse molding.
+      rect(0, 0, S, 4, wall(136));
+      rect(0, 4, S, 3, wall(232));
     }
+
     const tex = new THREE.CanvasTexture(sheet);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
     return { value: tex };
   }
 
   function facade(m) {
     if (/^(roof|shed|garage|garages|carport|bridge|parking|service|construction|grandstand)$/.test(m.b)) return 0;
     if (m.mat === 'glass') return 4;
-    if (/^(stone|sandstone)$/.test(m.mat) || m.b === 'church' || m.b === 'chapel') return 2;
+    if (/^(stone|sandstone)$/.test(m.mat) || m.b === 'church' || m.b === 'chapel' || /College|Hart House|Soldiers|Legislative/i.test(m.n || '')) return 2;
     if (m.mat === 'brick') return 1;
+    if (/Myhal|Bahen|Donnelly|Goldring|Rotman|Pharmacy/i.test(m.n || '')) return 4;
     if (m.mat === 'concrete' || m.h > 30 || m.b === 'office') return 3;
     return m.c === 'academic' && !m.her ? 3 : 1;
   }
@@ -76,24 +194,37 @@ function installSceneDetail() {
     const g = c.mesh.geometry;
     const a = g.attributes.position, n = g.attributes.normal;
     const bay = new THREE.BufferAttribute(new Float32Array(a.count * 4), 4);
+    const roofTop = new THREE.BufferAttribute(new Float32Array(a.count), 1);
     g.setAttribute('bay', bay);
+    g.setAttribute('roofTop', roofTop);
     // walls() emits each quad as two unindexed triangles. Fit complete
     // windows between its corners and complete storeys within each part.
     for (let v = 0; v < a.count;) {
       if (c.roofArr[v] || n.getY(v) !== 0) {
-        if (c.roofArr[v]) for (let j = v; j < v + 3; j++) {
-          const x = a.getX(j), z = a.getZ(j);
-          bay.setXYZW(j, (x + z * 0.28) / 9, (z - x * 0.28) / 9, -1, 0);
+        if (c.roofArr[v]) {
+          const flat = Math.abs(n.getY(v)) > 0.96;
+          for (let j = v; j < v + 3; j++) {
+            const x = a.getX(j), z = a.getZ(j);
+            const sc = flat ? 14 : 9;
+            bay.setXYZW(j, (x + z * 0.28) / sc, (z - x * 0.28) / sc, flat ? -2 : -1, 0);
+            roofTop.setX(j, a.getY(j));
+          }
+        } else {
+          for (let j = v; j < v + 3; j++) roofTop.setX(j, a.getY(j));
         }
         v += 3;
         continue;
       }
-      const m = meta[geo[c.faceArr[v / 3]].m];
+      const part = geo[c.faceArr[v / 3]];
+      const m = meta[part.m];
       const style = facade(m);
       const w = Math.hypot(a.getX(v + 1) - a.getX(v), a.getZ(v + 1) - a.getZ(v));
-      const h = a.getY(v + 2) - a.getY(v);
+      const y0 = a.getY(v), y1 = a.getY(v + 2);
+      const h = y1 - y0;
+      const top = Math.max(y1, part.z[1] / 10);
+      for (let j = v; j < v + 6; j++) roofTop.setX(j, top);
       if (style && h >= 2.5 && w >= 1.7) {
-        const nx = Math.max(1, Math.round(w / (style === 2 ? 3.4 : 3.1)));
+        const nx = Math.max(1, Math.round(w / (style === 2 ? 3.4 : style === 4 ? 2.8 : 3.1)));
         const floor = m.l && m.h / m.l >= 2.5 && m.h / m.l <= 5 ? m.h / m.l : 3.6;
         const ny = Math.max(1, Math.round(h / floor));
         const seed = (hash(m.id) % 967) + (v % 331);
@@ -108,24 +239,30 @@ function installSceneDetail() {
     }
   }
 
-  const tiles = { uRoof: tile(0), uBrick: tile(1), uStone: tile(2), uPanel: tile(3), uGlass: tile(4) };
+  const tiles = { uRoof: tile(0), uBrick: tile(1), uStone: tile(2), uPanel: tile(3), uGlass: tile(4), uFlat: tile(5) };
   buildingMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, winUniforms, tiles);
-    const vary = 'varying vec4 vBay; varying float vOcc; varying float vLevel;';
+    const vary = 'varying vec4 vBay; varying float vOcc; varying float vLevel; varying float vTop; varying float vSlope;';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 bay; attribute float occ; ' + vary)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBay = bay; vOcc = occ; vLevel = position.y;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 bay; attribute float occ; attribute float roofTop; ' + vary)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBay = bay; vOcc = occ; vLevel = position.y; vTop = roofTop; vSlope = normal.y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         ${vary}
-        uniform float uNight, uWin, uGlow;
-        uniform sampler2D uRoof, uBrick, uStone, uPanel, uGlass;`)
+        uniform float uNight, uWin, uGlow, uSnow;
+        uniform sampler2D uRoof, uBrick, uStone, uPanel, uGlass, uFlat;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float winLit = 0.0;
+        vec3 winTone = vec3(1.0, 0.76, 0.44);
         if (uWin > 0.5) {
           vec2 uvBay = vBay.xy;
           if (vBay.z < -0.5) {
-            diffuseColor.rgb *= texture2D(uRoof, uvBay).r * 1.26;
+            float roofTex = vBay.z < -1.5 ? texture2D(uFlat, uvBay).r * 1.24 : texture2D(uRoof, uvBay).r * 1.26;
+            diffuseColor.rgb *= roofTex;
+            if (uSnow > 0.01) {
+              float frost = uSnow * smoothstep(0.45, 0.92, vSlope);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.87, 0.91, 0.96), frost * 0.78);
+            }
           } else {
             if (vBay.z > 0.5) {
               vec3 t;
@@ -135,19 +272,33 @@ function installSceneDetail() {
               else                   t = texture2D(uGlass, uvBay).rgb;
               vec2 cell = floor(uvBay) + floor(vBay.w + 0.5);
               float rnd = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+              float rnd2 = fract(sin(dot(cell + 17.3, vec2(39.346, 11.135))) * 43758.5453);
               vec2 footprint = fwidth(uvBay);
               float farView = smoothstep(0.22, 0.75, max(footprint.x, footprint.y));
               float glass = mix(0.65 + rnd * 0.65, 1.0, farView);
-              diffuseColor.rgb = diffuseColor.rgb * t.r * 1.3 + vec3(0.105, 0.18, 0.25) * t.g * glass;
+              vec3 skyTint = vBay.z > 3.5 ? vec3(0.14, 0.23, 0.32) : vec3(0.105, 0.18, 0.25);
+              diffuseColor.rgb = diffuseColor.rgb * t.r * 1.3 + skyTint * t.g * glass;
               float occupied = 0.06 + vOcc * 0.85;
               winLit = t.b * mix(step(rnd, occupied), occupied * 0.16, farView);
-              winLit *= mix(0.7, 0.26, smoothstep(0.08, 0.48, max(footprint.x, footprint.y)));
+              winLit *= mix(0.74, 0.26, smoothstep(0.08, 0.48, max(footprint.x, footprint.y)));
+              // Multi-temperature interior lighting: warm tungsten, study cream, cool lab white.
+              vec3 warm = mix(vec3(1.0, 0.66, 0.34), vec3(1.0, 0.86, 0.58), rnd2);
+              vec3 lab = vec3(0.84, 0.92, 1.0);
+              float coolShare = vBay.z > 2.5 ? step(0.66, rnd2) : step(0.88, rnd2);
+              winTone = mix(warm, lab, coolShare * 0.72);
             }
-            diffuseColor.rgb *= 0.68 + 0.32 * smoothstep(0.0, 4.0, vLevel);
+            // Ground-floor architectural plinth & subtle belt-course line.
+            float plinth = 0.68 + 0.32 * smoothstep(0.0, 3.6, vLevel);
+            float belt = 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.28, abs(vLevel - 3.6)));
+            // Roofline parapet/cornice shadow band just below eaves.
+            float belowTop = vTop - vLevel;
+            float cornice = 1.0 - 0.14 * smoothstep(0.75, 0.22, belowTop) * smoothstep(0.0, 0.16, belowTop);
+            float capEdge = 1.0 + 0.08 * (1.0 - smoothstep(0.0, 0.2, belowTop));
+            diffuseColor.rgb *= plinth * belt * cornice * capEdge;
           }
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(1.0, 0.74, 0.42) * winLit * uNight * 1.2;
+        totalEmissiveRadiance += winTone * winLit * uNight * 1.26;
         totalEmissiveRadiance += diffuseColor.rgb * uGlow;`);
   };
 
@@ -191,8 +342,8 @@ function installSceneDetail() {
   shadeWalls(true, campusGroup);
   shadeWalls(false, contextGroup);
 
-  // Suggest road lighting at night with one instanced ground layer. These
-  // stylised pools are sampled along road centrelines, not mapped fixtures.
+  // Suggest road lighting at night with one instanced ground layer, plus matching
+  // roadside streetlamp masts visible when zoomed in or walking.
   const pools = [];
   for (const [type, radius, spacing] of [['major', 19, 32], ['minor', 13, 29]]) {
     for (const line of D.roads[type] || []) {
@@ -203,7 +354,8 @@ function installSceneDetail() {
         const len = Math.hypot(dx, dz);
         for (; step < len; step += spacing) {
           const offset = ROAD_STYLE[type][1] * 0.78;
-          pools.push([x + (step * dx - offset * dz) / len, z + (step * dz + offset * dx) / len, radius]);
+          const ang = Math.atan2(dx, dz);
+          pools.push([x + (step * dx - offset * dz) / len, z + (step * dz + offset * dx) / len, radius, ang, type === 'major']);
         }
         step -= len;
       }
@@ -227,9 +379,13 @@ function installSceneDetail() {
   lights.renderOrder = -1;
   streetGroup.add(lights);
 
+  // Store lamp positions so campus-detail.js can place matching physical streetlamp masts.
+  scene.userData.roadLamps = pools;
+
   scene.onBeforeRender = () => {
     lights.material.opacity = 0.67 * winUniforms.uNight.value * winUniforms.uWin.value;
     lights.visible = lights.material.opacity > 0.005;
+    if (scene.userData.syncDetail) scene.userData.syncDetail();
     // Haze softens distant context without obscuring the model when zoomed out.
     const distance = camera.position.distanceTo(controls.target);
     scene.fog.near = campusWalk.active ? 54 : Math.max(390, distance * 0.76);
@@ -237,26 +393,78 @@ function installSceneDetail() {
   };
 
   if (!crowns) return;
-  // Keep all trees instanced and preserve the per-date scales and colours.
-  const canopy = crowns.geometry, p = canopy.attributes.position;
-  const leaf = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const u = 0.97 + 0.13 * Math.sin(49 * x + 17 * y + 21 * z);
-    p.setXYZ(i, x * u, y * u, z * u);
-    const value = 0.86 + 0.27 * y + 0.65 * (u - 1);
-    leaf.setXYZ(i, value, value, value);
+  // Upgrade all 1,802 trees to a sculpted 4-lobe botanical canopy and flared
+  // branched trunk — still just 2 InstancedMesh draw calls across the entire map.
+  {
+    const lobes = [
+      [0, 0.14, 0, 0.78, 0.86, 0.78, 1.04],
+      [0.44, -0.08, 0.24, 0.62, 0.58, 0.62, 0.94],
+      [-0.42, -0.05, 0.28, 0.60, 0.56, 0.60, 0.92],
+      [0.04, -0.10, -0.45, 0.64, 0.60, 0.62, 0.95],
+      [0.12, 0.44, -0.08, 0.52, 0.48, 0.52, 1.08],
+    ];
+    const base = new THREE.IcosahedronGeometry(1, 0);
+    const bp = base.attributes.position;
+    const pos = [], colArr = [];
+    for (const [ox, oy, oz, sx, sy, sz, shade] of lobes) {
+      for (let i = 0; i < bp.count; i++) {
+        const lx = bp.getX(i), ly = bp.getY(i), lz = bp.getZ(i);
+        const jitter = 0.94 + 0.13 * Math.sin(19 * lx + 13 * ly + 17 * lz + ox * 7);
+        const x = ox + lx * sx * jitter;
+        const y = oy + ly * sy * jitter;
+        const z = oz + lz * sz * jitter;
+        pos.push(x, y, z);
+        const dist = Math.hypot(x, y, z);
+        const v = clamp(shade * (0.76 + 0.24 * y + 0.16 * dist), 0.52, 1.18);
+        colArr.push(v, v, v);
+      }
+    }
+    base.dispose();
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    merged.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+    merged.computeVertexNormals();
+    crowns.geometry.dispose();
+    crowns.geometry = merged;
+    crowns.material.vertexColors = true;
+    crowns.material.flatShading = true;
+    crowns.material.needsUpdate = true;
+
+    // Flared trunk with root collar and 3 short upper branches reaching into the canopy.
+    const tPos = [], tNor = [];
+    const addPart = (geom) => {
+      const ng = geom.index ? geom.toNonIndexed() : geom;
+      const p = ng.attributes.position, n = ng.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        tPos.push(p.getX(i), p.getY(i), p.getZ(i));
+        tNor.push(n.getX(i), n.getY(i), n.getZ(i));
+      }
+      geom.dispose();
+      if (ng !== geom) ng.dispose();
+    };
+    addPart(new THREE.CylinderGeometry(0.14, 0.23, 0.92, 6).translate(0, 0.46, 0));
+    addPart(new THREE.CylinderGeometry(0.22, 0.34, 0.24, 6).translate(0, 0.12, 0));
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.094 + 0.3;
+      const limb = new THREE.CylinderGeometry(0.06, 0.11, 0.32, 5);
+      limb.rotateZ(0.55);
+      limb.rotateY(a);
+      limb.translate(Math.cos(a) * 0.1, 0.9, -Math.sin(a) * 0.1);
+      addPart(limb);
+    }
+    const trunkGeom = new THREE.BufferGeometry();
+    trunkGeom.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
+    trunkGeom.setAttribute('normal', new THREE.Float32BufferAttribute(tNor, 3));
+    trunks.geometry.dispose();
+    trunks.geometry = trunkGeom;
   }
-  canopy.setAttribute('color', leaf);
-  canopy.computeVertexNormals();
-  crowns.material.vertexColors = true;
 
   const sheet = document.createElement('canvas');
   sheet.width = sheet.height = 64;
   const ctx = sheet.getContext('2d');
   const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gradient.addColorStop(0, 'rgba(7,25,35,0.40)');
-  gradient.addColorStop(0.35, 'rgba(7,25,35,0.21)');
+  gradient.addColorStop(0, 'rgba(7,25,35,0.42)');
+  gradient.addColorStop(0.38, 'rgba(7,25,35,0.22)');
   gradient.addColorStop(1, 'rgba(7,25,35,0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 64, 64);
@@ -264,7 +472,7 @@ function installSceneDetail() {
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sheet), transparent: true, depthWrite: false }), crowns.count);
   const matrix = new THREE.Matrix4();
   crowns.userData.base.forEach(({ R, x, z }, i) => {
-    matrix.makeScale(R, 1, R).setPosition(x, 0, z);
+    matrix.makeScale(R * 1.1, 1, R * 1.1).setPosition(x, 0, z);
     shade.setMatrixAt(i, matrix);
   });
   shade.renderOrder = -2;

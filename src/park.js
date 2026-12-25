@@ -110,6 +110,61 @@ function campusPark(world) {
     box(brass, 0, 2.67, 0, 1.29, 0.064, 0.154);
     finish();
   }
+  // Classic U of T carved limestone street planter with soil bed (seasonal flowers instanced on top).
+  {
+    const { box, finish } = start('planter');
+    box('#b5aa96', 0, 0.09, 0, 1.18, 0.18, 1.18);
+    box('#cfc4ae', 0, 0.44, 0, 1.04, 0.54, 1.04);
+    box('#dfd5c2', 0, 0.74, 0, 1.16, 0.11, 1.16);
+    box('#4e3f35', 0, 0.76, 0, 0.94, 0.06, 0.94);
+    for (const s of [-1, 1]) {
+      box('#b5aa96', 0, 0.44, s * 0.53, 0.72, 0.34, 0.04);
+      box('#b5aa96', s * 0.53, 0.44, 0, 0.04, 0.34, 0.72);
+    }
+    finish();
+  }
+  // Signature Toronto Post-and-Ring bike rack with a locked student commuter bicycle!
+  {
+    const { box, tube, finish } = start('bikerack');
+    tube('#52606a', 0, 0.45, 0, 0.11, 0.9, 0.11);
+    tube('#334049', 0, 0.05, 0, 0.24, 0.1, 0.24);
+    // Cast-aluminum Toronto bike ring encircling the post.
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      box('#62727c', Math.cos(a) * 0.24, 0.68 + Math.sin(a) * 0.24, 0, 0.06, 0.19, 0.05, 0, a);
+    }
+    // Parked campus bicycle leaning neatly beside the post.
+    tube('#212930', -0.42, 0.33, 0.34, 0.62, 0.07, 0.62, Math.PI / 2, 0);
+    tube('#212930', 0.46, 0.33, 0.34, 0.62, 0.07, 0.62, Math.PI / 2, 0);
+    box('#286a9e', 0.02, 0.61, 0.34, 0.88, 0.06, 0.05, 0, 0.05);
+    box('#286a9e', -0.18, 0.56, 0.34, 0.06, 0.54, 0.05, 0, 0.25);
+    box('#286a9e', 0.36, 0.58, 0.34, 0.06, 0.58, 0.05, 0, -0.22);
+    box('#252d34', -0.25, 0.84, 0.34, 0.22, 0.06, 0.14);
+    box('#9aa6ad', 0.34, 0.88, 0.34, 0.05, 0.05, 0.44);
+    finish();
+  }
+  // Classic Toronto bright-yellow & red cast-iron fire hydrant.
+  {
+    const { box, tube, finish } = start('hydrant');
+    tube('#c9322b', 0, 0.08, 0, 0.4, 0.16, 0.4);
+    tube('#e3b327', 0, 0.46, 0, 0.32, 0.64, 0.32);
+    tube('#c9322b', 0, 0.82, 0, 0.38, 0.14, 0.38);
+    tube('#c9322b', 0, 0.92, 0, 0.24, 0.12, 0.24);
+    tube('#dce2e6', 0, 1.0, 0, 0.1, 0.08, 0.1);
+    for (const s of [-1, 1]) tube('#c9322b', s * 0.2, 0.56, 0, 0.14, 0.14, 0.14, 0, Math.PI / 2);
+    box('#dce2e6', 0, 0.54, 0.19, 0.16, 0.16, 0.12);
+    finish();
+  }
+  // Iconic Canada Post scarlet street mailbox on pedestal.
+  {
+    const { box, tube, finish } = start('postbox');
+    tube('#28343d', 0, 0.28, 0, 0.24, 0.56, 0.24);
+    box('#c82c2b', 0, 0.88, 0, 0.54, 0.72, 0.52);
+    box('#f2f1eb', 0, 0.76, 0.268, 0.48, 0.11, 0.02);
+    box('#b02120', 0, 1.3, 0.04, 0.58, 0.16, 0.6, 0.18, 0);
+    box('#1f2830', 0, 1.12, 0.27, 0.38, 0.08, 0.04);
+    finish();
+  }
   function field(kind, g, m, n = 128) {
     own(g);
     own(m);
@@ -139,24 +194,41 @@ function campusPark(world) {
     c.fillStyle = '#103967';
     c.fillRect(0, 0, w, h);
     c.fillStyle = '#d99e49';
-    c.fillRect(0, 0, w, 11);
+    c.fillRect(0, 0, w, 12);
     c.fillRect(0, h - 14, w, 14);
+    c.strokeStyle = '#d99e4988';
+    c.lineWidth = 4;
+    c.strokeRect(14, 24, w - 28, h - 48);
+    // Subtle heraldic crest frame around the U of T 'T'.
+    c.beginPath();
+    c.moveTo(64, 62);
+    c.lineTo(192, 62);
+    c.lineTo(192, 174);
+    c.quadraticCurveTo(192, 232, 128, 254);
+    c.quadraticCurveTo(64, 232, 64, 174);
+    c.closePath();
+    c.strokeStyle = '#f4bd61';
+    c.lineWidth = 5;
+    c.stroke();
     c.fillStyle = '#ffffff';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = 'bold 174px Georgia';
-    c.fillText('T', 128, 151);
+    c.font = 'bold 148px Georgia';
+    c.fillText('T', 128, 154);
     c.fillStyle = '#abcfee';
     c.font = 'bold 26px system-ui';
-    c.fillText('ST. GEORGE', 128, 311);
+    c.fillText('ST. GEORGE', 128, 316);
     c.font = 'bold 19px system-ui';
-    c.fillText('TORONTO', 128, 356);
+    c.fillText('TORONTO', 128, 360);
     c.beginPath();
-    c.moveTo(72, 402);
-    c.lineTo(184, 402);
+    c.moveTo(68, 404);
+    c.lineTo(188, 404);
     c.lineWidth = 3;
     c.strokeStyle = '#f4bd61';
     c.stroke();
+    c.fillStyle = '#e8c47a';
+    c.font = 'italic 18px Georgia';
+    c.fillText('Est. 1827', 128, 436);
   });
   field('flags', new THREE.PlaneGeometry(0.784, 1.56), new THREE.MeshLambertMaterial({ map: flag }));
   const indexMap = surface(360, 456, (c, w, h) => {
@@ -229,7 +301,13 @@ function campusPark(world) {
     new THREE.MeshLambertMaterial({ flatShading: true }),
     1134,
   );
-  bark.receiveShadow = clusters.receiveShadow = bunch.receiveShadow = true;
+  const blooms = field(
+    'blooms',
+    new THREE.IcosahedronGeometry(1, 0),
+    new THREE.MeshLambertMaterial({ flatShading: true }),
+    420,
+  );
+  bark.receiveShadow = clusters.receiveShadow = bunch.receiveShadow = blooms.receiveShadow = true;
   const pos = new THREE.Vector3(),
     up = new THREE.Vector3(0, 1, 0);
   const lamps = [];
@@ -285,6 +363,24 @@ function campusPark(world) {
               z + 0.061 * s * Math.cos(angle),
               angle + (s === 1 ? 0 : Math.PI),
             );
+        if (kind === 'planter' && blooms.count < 410) {
+          const palette = snowy
+            ? ['#52725e', '#d6e4ec', '#4a6b55', '#e4eef5']
+            : name === 'spring'
+              ? ['#53854c', '#f282a4', '#f8d262', '#e86888']
+              : ['#567d46', '#e07b2e', '#ebb438', '#bf4528'];
+          for (let j = 0; j < 7 && blooms.count < 420; j++) {
+            const r = j === 0 ? 0 : 0.28;
+            const a = j * 1.047 + angle;
+            dummy.position.set(x + r * Math.cos(a), j === 0 ? 1.04 : 0.92 + (j % 2) * 0.06, z + r * Math.sin(a));
+            const sc = j === 0 ? 0.34 : 0.21;
+            dummy.scale.set(sc, sc * (j === 0 ? 0.85 : 0.72), sc);
+            dummy.rotation.set(0.2 * j, a, 0.15);
+            dummy.updateMatrix();
+            blooms.setMatrixAt(blooms.count, dummy.matrix);
+            blooms.setColorAt(blooms.count++, new THREE.Color(palette[j % palette.length]));
+          }
+        }
       }
       const trees = crowns.userData.base;
       for (let i = 0; i < trees.length; i++) {

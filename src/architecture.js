@@ -25,6 +25,18 @@ function campusFront(art, node, b) {
     white = '#e6e1cf',
     metal = '#435660';
   const stone = ['#c8ae8a', '#dec49b', '#d2ae82', '#bda07f'];
+  const addresses = {
+    LM: '80 ST. GEORGE ST',
+    BA: '40 ST. GEORGE ST',
+    SS: '100 ST. GEORGE ST',
+    MP: '60 ST. GEORGE ST',
+    UC: '15 KING’S COLLEGE CIR',
+    MY: '55 ST. GEORGE ST',
+    ES: '33 WILLCOCKS ST',
+    GB: '35 ST. GEORGE ST',
+    SF: '10 KING’S COLLEGE RD',
+    CH: '31 KING’S COLLEGE CIR',
+  };
   const old = ['UC', 'CH', 'SF'].includes(b.code);
   const glazed = ['LM', 'BA', 'MY', 'MP'].includes(b.code);
   const deck = { UC: 11, CH: 7, SF: 8, BA: 6 }[b.code] || 5;
@@ -36,6 +48,94 @@ function campusFront(art, node, b) {
       panel(old ? '#906f4f' : '#5d7881', s * 1.94, -0.022, row * 0.828 + 0.414, 0.168, 0.071, 0.817);
       if (row % 2) panel('#fff3d1', s * 1.94, 0.021, row * 0.828 + 0.414, 0.095, 0.012, 0.241, true);
     }
+  }
+  // Yellow accessible tactile warning strip cleanly forward of the doorway threshold mat,
+  // plus flanking limestone entrance planters (set forward so they never clip heritage columns!).
+  panel('#deb639', 0, 0.022, 1.68, 3.45, 0.014, 0.24);
+  const shrubGeo = art.own(new THREE.IcosahedronGeometry(0.24, 1));
+  const shrubMats = ['#386b47', '#4a7f4e', '#2d5c42', '#5c8f52'].map((c) =>
+    art.own(new THREE.MeshLambertMaterial({ color: c, flatShading: true })),
+  );
+  for (const s of [-1, 1]) {
+    const px = s * (old ? 3.52 : 3.22);
+    const pz = old ? 1.18 : 0.96;
+    panel(old ? '#c9baa0' : '#aeb5b8', px, 0.34, pz, 0.86, 0.68, 0.78);
+    panel(old ? '#dfd4be' : '#cfd5d8', px, 0.71, pz, 0.94, 0.08, 0.86);
+    panel('#483930', px, 0.75, pz, 0.74, 0.05, 0.66);
+    // Layered organic rounded foliage dome instead of blocky cubes.
+    for (let j = 0; j < 5; j++) {
+      const a = j * 1.57 + s * 0.4;
+      const r = j === 0 ? 0 : 0.19;
+      const m = new THREE.Mesh(shrubGeo, shrubMats[j % 4]);
+      m.position.set(px + Math.cos(a) * r, j === 0 ? 1.02 : 0.92, pz + Math.sin(a) * r * 0.82);
+      m.scale.setScalar(j === 0 ? 1.18 : 0.82);
+      node.add(m);
+    }
+  }
+  // Engraved U of T street-address plaque mounted cleanly on the entrance canopy front fascia
+  // (100% clear of columns, lanterns, and windows on all 10 buildings!).
+  if (addresses[b.code]) {
+    panel(brass, 0, 3.7, 1.815, 2.38, 0.27, 0.04);
+    sign(
+      node,
+      0,
+      3.7,
+      1.845,
+      2.3,
+      0.22,
+      plaque(addresses[b.code] + '   ·   ' + b.code, null, '#142a40', '#f6e7c5'),
+      0,
+      448,
+    );
+  }
+  // Freestanding illuminated Campus Notice Pedestal cleanly clear of planters, windows & columns!
+  {
+    const nx = old ? -4.85 : -4.55;
+    const nz = old ? 1.45 : 1.28;
+    panel(old ? '#382a22' : dark, nx - 0.56, 0.88, nz, 0.09, 1.76, 0.09);
+    panel(old ? '#382a22' : dark, nx + 0.56, 0.88, nz, 0.09, 1.76, 0.09);
+    panel(old ? '#5f4331' : dark, nx, 1.56, nz, 1.3, 1.06, 0.12);
+    panel(brass, nx, 2.11, nz, 1.36, 0.05, 0.16);
+    panel('#fff3cf', nx, 2.04, nz + 0.07, 1.18, 0.04, 0.05, true);
+    sign(
+      node,
+      nx,
+      1.55,
+      nz + 0.072,
+      1.18,
+      0.92,
+      (c, w, h) => {
+        c.fillStyle = '#ede7d8';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = b.colour;
+        c.fillRect(0, 0, w, h * 0.17);
+        c.fillStyle = '#fff';
+        c.font = 'bold 26px system-ui';
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        c.fillText(b.code + '  NOTICE BOARD', 18, h * 0.09);
+        const cards = [
+          [18, 62, 130, 140, '#ffffff', b.colour, 'SEMINAR'],
+          [162, 62, 130, 140, '#fff7e2', '#c85a32', 'CLUB FAIR'],
+          [306, 62, 130, 140, '#eef5fb', '#1d568c', 'TUTORIALS'],
+          [18, 216, 200, 118, '#f7f9f2', '#266d50', 'CAMPUS WALK'],
+          [232, 216, 204, 118, '#fcf2f5', '#7c2b48', 'HOURS 07-22'],
+        ];
+        for (const [x, y, cw, ch, bg, bar, txt] of cards) {
+          c.fillStyle = bg;
+          c.fillRect(x, y, cw, ch);
+          c.fillStyle = bar;
+          c.fillRect(x, y, cw, 24);
+          c.fillStyle = '#fff';
+          c.font = 'bold 14px system-ui';
+          c.fillText(txt, x + 8, y + 12);
+          c.fillStyle = '#9aa6b0';
+          for (let ly = y + 38; ly < y + ch - 14; ly += 16) c.fillRect(x + 10, ly, cw * (0.55 + ((ly * 7) % 30) / 100), 5);
+        }
+      },
+      0,
+      456,
+    );
   }
   function lantern(x, y, h) {
     panel(dark, x, y, 0.47, 0.4, h + 0.15, 0.21);
@@ -234,7 +334,7 @@ function facultyMark(c, b, x, y, r, colour) {
   c.restore();
 }
 function facultyHall(art, b, plan, shell) {
-  const { box, group, sign, own } = art;
+  const { box, group, sign, plaque, own } = art;
   const gilt = '#c89654',
     walnut = '#775036',
     oak = '#b77f51',
@@ -445,6 +545,72 @@ function facultyHall(art, b, plan, shell) {
     );
   }
   if (classic && plan.axial) arcStones(art, shell, 0, 1.788, -4.536, 2.548, 0.254, 0.467, bone, 27);
+
+  // Elkay-style hydration & water bottle refill station on the west lobby wall (flush, clear of bench & door).
+  {
+    const hydro = group(-7.37, 0, 8.58, Math.PI / 2);
+    box(hydro, '#8b99a2', 0, 1.18, 0, 0.68, 1.32, 0.16);
+    box(hydro, '#c5d0d6', 0, 1.48, 0.06, 0.56, 0.56, 0.08);
+    box(hydro, '#1e303c', 0, 1.48, 0.09, 0.4, 0.42, 0.04);
+    // Glowing green "bottles saved" LED counter + nozzle + stainless basin.
+    box(hydro, '#30b572', 0, 1.71, 0.11, 0.24, 0.07, 0.02, true);
+    box(hydro, '#d5dee2', 0, 1.62, 0.12, 0.05, 0.07, 0.06);
+    box(hydro, '#b4c0c6', 0, 0.94, 0.13, 0.62, 0.14, 0.28);
+    box(hydro, '#5e6d76', 0, 1.02, 0.16, 0.46, 0.02, 0.18);
+    sign(hydro, 0, 2.02, 0.06, 0.72, 0.24, plaque('REFILL STATION', 'HYDRATION', '#145a52'), 0, 224);
+  }
+  // Campus student bulletin board with pinned club flyers on the east lobby wall.
+  {
+    const pin = group(7.37, 0, 8.58, -Math.PI / 2);
+    box(pin, classic ? walnut : beam, 0, 1.78, 0, 1.56, 1.14, 0.08);
+    sign(
+      pin,
+      0,
+      1.78,
+      0.052,
+      1.44,
+      1.02,
+      (c, w, h) => {
+        c.fillStyle = '#c59c6c';
+        c.fillRect(0, 0, w, h);
+        const flyers = [
+          [22, 22, 118, 134, '#fff8e8', '#15447a', 'CHESS CLUB'],
+          [156, 18, 126, 142, '#f0fbf6', '#0e6d5b', 'LAB SAFETY'],
+          [298, 28, 120, 124, '#fff2f4', '#9e2b4b', 'CONCERT'],
+          [34, 174, 146, 116, '#eef4ff', '#2759a8', 'STUDY GROUP'],
+          [198, 176, 108, 118, '#fef6e4', '#c96f24', 'COFFEE'],
+          [322, 168, 102, 124, '#f5f1ff', '#5c3c94', 'HACKATHON'],
+        ];
+        for (const [x, y, fw, fh, bg, hd, label] of flyers) {
+          c.fillStyle = '#00000022';
+          c.fillRect(x + 4, y + 4, fw, fh);
+          c.fillStyle = bg;
+          c.fillRect(x, y, fw, fh);
+          c.fillStyle = hd;
+          c.fillRect(x, y, fw, 24);
+          c.fillStyle = '#fff';
+          c.font = 'bold 13px system-ui';
+          c.fillText(label, x + 7, y + 16);
+          c.fillStyle = '#8b969e';
+          for (let ly = y + 36; ly < y + fh - 12; ly += 15) c.fillRect(x + 8, ly, fw * 0.72, 4);
+          c.fillStyle = '#d9382e';
+          c.beginPath();
+          c.arc(x + fw / 2, y + 6, 4.5, 0, Math.PI * 2);
+          c.fill();
+        }
+      },
+      0,
+      456,
+    );
+  }
+  // Glowing green overhead EXIT blade sign in the corridor.
+  {
+    const ex = group(0, 4.18, -plan.north * 0.45);
+    box(ex, '#1b2c35', 0, 0.25, 0, 0.78, 0.06, 0.14);
+    box(ex, '#156b4d', 0, 0, 0, 0.72, 0.28, 0.08);
+    box(ex, '#a8ffd8', 0, 0, 0.044, 0.56, 0.16, 0.012, true);
+    box(ex, '#a8ffd8', 0, 0, -0.044, 0.56, 0.16, 0.012, true);
+  }
 }
 function theatreFinish(art, b, node) {
   const { box, group } = art;
@@ -535,5 +701,40 @@ function theatreFinish(art, b, node) {
       }
     }
     box(wall, b.colour, 0, 3.567, 0.023, 16.378, 0.067, 0.11);
+  }
+  // Lecturer's desk accessories (exact tabletop y = -0.1715, x = -3.35, z = -14.19 in theatre space).
+  {
+    // Open brushed-aluminum laptop with glowing lecture slide screen on the left side of the desk.
+    const lap = group(-4.04, -0.168, -14.18, 0.24, node);
+    box(lap, '#c6ced4', 0, 0.012, 0, 0.34, 0.018, 0.23);
+    box(lap, '#2d3740', 0, 0.022, 0.01, 0.29, 0.006, 0.14);
+    box(lap, '#b8c2c9', 0, 0.115, -0.135, 0.34, 0.22, 0.014, false, [-0.28, 0, 0]);
+    box(lap, '#e4f2ff', 0, 0.115, -0.125, 0.3, 0.185, 0.008, true, [-0.28, 0, 0]);
+    // Stack of printed lecture notes + reference textbook on the right side of the desk.
+    box(node, '#8b2f3c', -2.54, -0.148, -14.24, 0.24, 0.042, 0.31, false, [0, -0.14, 0]);
+    box(node, '#f6f3e8', -2.55, -0.116, -14.23, 0.21, 0.022, 0.28, false, [0, 0.08, 0]);
+    // Blue U of T ceramic coffee mug & stainless water bottle.
+    box(node, '#154175', -2.44, -0.118, -13.94, 0.085, 0.105, 0.085);
+    box(node, '#3c291d', -2.44, -0.068, -13.94, 0.068, 0.01, 0.068);
+    box(node, '#5b9ea6', -2.28, -0.06, -14.02, 0.072, 0.22, 0.072);
+    box(node, '#23323d', -2.28, 0.065, -14.02, 0.056, 0.036, 0.056);
+  }
+  // Chalkboard trays: colorful chalk sticks & felt wooden eraser resting on both rails (y = -0.512).
+  for (const s of [-1, 1]) {
+    box(node, '#523c2a', s * 4.45, -0.485, -15.96, 0.16, 0.045, 0.055);
+    box(node, '#c7a47c', s * 4.45, -0.456, -15.96, 0.16, 0.018, 0.055);
+    const chalkCols = ['#f7f7f0', '#ffe378', '#8ce0d8', '#f6a89c'];
+    for (let k = 0; k < 4; k++) {
+      box(node, chalkCols[k], s * (4.95 + k * 0.16), -0.495, -15.96, 0.095, 0.018, 0.018, false, [0, 0.2 * k, 0]);
+    }
+    // Glowing green front-corner EXIT safety signs.
+    box(node, '#186a4c', s * 6.08, 3.88, -15.96, 0.56, 0.22, 0.06);
+    box(node, '#b4ffde', s * 6.08, 3.88, -15.92, 0.44, 0.13, 0.014, true);
+  }
+  // Front-stage overhead track spotlight bar illuminating the screen & chalkboards.
+  box(node, '#26343e', 0, 4.46, -13.65, 10.6, 0.06, 0.07);
+  for (const sx of [-4.6, -2.8, -1.0, 1.0, 2.8, 4.6]) {
+    box(node, '#1c2832', sx, 4.35, -13.65, 0.13, 0.18, 0.22, false, [0.45, 0, 0]);
+    box(node, '#fff4cf', sx, 4.29, -13.74, 0.09, 0.09, 0.02, true, [0.45, 0, 0]);
   }
 }

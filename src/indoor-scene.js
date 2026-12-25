@@ -533,6 +533,59 @@ function buildTeachingScene(plan, kit) {
   }
 
   facultyHall(art, b, plan, shell);
+  // Real-time Toronto analog wall clocks (lobby + every lecture hall), synced via live tor().
+  const clocks = [];
+  function wallClock(host, x, y, z, diameter = 0.72) {
+    const face = sign(host, x, y, z, diameter, diameter, () => {}, 0, 192);
+    face.material.transparent = true;
+    const tex = face.material.map;
+    const canvas = tex.image;
+    const ctx = canvas.getContext('2d');
+    const draw = (mins) => {
+      const S = canvas.width, r = S * 0.46;
+      ctx.clearRect(0, 0, S, S);
+      ctx.save();
+      ctx.translate(S / 2, S / 2);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#faf7ef';
+      ctx.fill();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = stone ? '#76452f' : '#1d3443';
+      ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        ctx.strokeStyle = i % 3 === 0 ? '#182b3a' : '#7b8a94';
+        ctx.lineWidth = i % 3 === 0 ? 5 : 2.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.sin(a) * r * 0.74, -Math.cos(a) * r * 0.74);
+        ctx.lineTo(Math.sin(a) * r * 0.88, -Math.cos(a) * r * 0.88);
+        ctx.stroke();
+      }
+      const hAng = (((mins / 60) % 12) / 12) * Math.PI * 2;
+      const mAng = ((mins % 60) / 60) * Math.PI * 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#182b3a';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.sin(hAng) * r * 0.5, -Math.cos(hAng) * r * 0.5);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.sin(mAng) * r * 0.72, -Math.cos(mAng) * r * 0.72);
+      ctx.stroke();
+      ctx.fillStyle = b.colour;
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      tex.needsUpdate = true;
+    };
+    clocks.push(draw);
+  }
+  wallClock(shell, -5.25, 4.02, 0.16, 0.74);
   const theatres = [],
     screens = new Map();
   function annotate(room, node) {
@@ -659,14 +712,22 @@ function buildTeachingScene(plan, kit) {
     }
     annotate(room, theatre);
     theatreFinish(art, b, theatre);
+    wallClock(theatre, 0, 3.84, -15.96, 0.68);
     theatres.push({ room, theatre });
   }
   art.prepare();
   const eyeTarget = new THREE.Vector3(),
     ray = new THREE.Vector3();
   let boom = 3.6,
-    prevY = 0;
+    prevY = 0,
+    lastClockMin = -1;
   function follow(p, view, dt, walkers) {
+    const nowP = tor(Date.now());
+    const mins = nowP.h * 60 + nowP.mi;
+    if (mins !== lastClockMin) {
+      lastClockMin = mins;
+      for (const drawClock of clocks) drawClock(mins);
+    }
     const seated = p.seated;
     if (seated) p = seated;
     const inside = plan.roomAt(p);

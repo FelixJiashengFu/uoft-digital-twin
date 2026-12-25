@@ -63,7 +63,7 @@ The room relay uses [Cloudflare WebSockets and Durable Objects](https://develope
 
 [![Blue hour over the St. George campus with illuminated windows and roads](docs/night.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?at=2026-10-06T23:10:00Z&panel=hide&show=1110&view=20,0,170,847,0.59,0.55)
 
-- **Architecture and landscape** · Footprints, detailed building parts, roof forms, materials and heights come from the map where available. Gable slopes follow the building outline and leave mapped courtyards open. Window bays, masonry, roof seams, street lighting and tree canopies are procedural. Foliage changes with the date.
+- **Architecture and landscape** · Footprints, detailed building parts, roof forms, materials and heights come from the map where available. Gable slopes follow the building outline and leave mapped courtyards open. Window bays, masonry, roof seams, rooftop mechanicals, skylights, solar panels, iconic landmark crowns (Convocation Hall dome ribs and Ionic porticos, Soldiers’ Tower Gothic belfry and clocks, McLennan Burton Tower observatory domes, Robarts crown, King’s College Circle), street lighting, traffic signals, TTC shelters and subway entrances, St. George food trucks, Bike Share docks and multi-cluster tree canopies are procedural. Foliage and winter roof frost change with the date.
 - **Sun and time** · Solar position and shadows follow the chosen date and Toronto local time. The sun button jumps to sunrise, solar noon, sunset or 22:00. Play a day at 5, 30 or 60 simulated minutes per second. **Now** returns to the current Toronto clock.
 - **Five layers** · Realistic, Function, Height, People and Energy. Pick a category in Function to isolate it. The layer button switches surrounding buildings, trees, transit and labels on or off.
 - **Search and tour** · Look up buildings, addresses, landmarks and named artworks. Select a building for mapped attributes and any available historical notes. **Campus tour** visits 12 stops with previous, next and end controls.
@@ -145,7 +145,7 @@ In `multiplayer/`, run `npm run check`, `npm test -- --run` and `npm run build` 
 | Path | Purpose |
 | --- | --- |
 | `src/index.html` | Main template, scene, camera, time model and bilingual UI |
-| `src/scene-detail.js`, `src/monuments.js` | Procedural details, roof geometry and street objects |
+| `src/scene-detail.js`, `src/campus-detail.js`, `src/monuments.js` | Procedural facades, roof geometry, rooftop mechanicals, landmark crowns, transit infrastructure and street objects |
 | `src/workspace.*`, `src/paths.js`, `src/compare.*` | Map controls, URL state, paths and comparison |
 | `src/walk*.js`, `src/walk.css` | Third-person camera, cast, collisions, route guide, live map, chat and rooms |
 | `data/teaching.json`, `src/teaching.js`, `src/indoor*.js` | [Room catalogue](docs/rooms.md), floors, lift, collision plans and indoor routes |
