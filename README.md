@@ -4,11 +4,21 @@ Walk through the St. George campus with friends. Pick a Blender character, meet 
 
 **[Walk together](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1) · [中文联机入口](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh) · [从化学楼门口去 LM 162](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=LM&to=LM162) · [乘电梯去 SS 2102](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=SS&to=SS2102)**
 
+## Explore interiors · 室内漫游
+
+[**Open the gallery**](https://felixjiashengfu.github.io/uoft-digital-twin/?interiors=1) · [**中文室内目录**](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&interiors=1) · [All rooms and references](docs/interiors.md)
+
+[![A reading room, great hall, chemistry studio, design studio, star theatre and field house](docs/interiors.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?interiors=1)
+
+Explore **32 buildings, 45 game floors and 74 rooms**. The gallery has 36 featured spaces and 38 lecture halls. Press **I** to switch rooms. Choose **Enter now** for a solo visit or **Walk with guide** to start at the door. In a featured space, press **N** for two close views. Drag to look around, zoom with the wheel or **+ / −**, and select **Walk over** to take the nearest clear path. Friends can follow the same route while choosing their own camera angles.
+
+点「室内漫游」或按 **I**，可以直接进入[化学实验室](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=LMSTUDIO)、[Hart House 彩窗大礼堂](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=HHGREAT)、[Robarts 四层阅览厅](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=RLREAD)和[星空剧场](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=ABSKY)。也可以选择「向导带路」，从楼外跟随向导进门。按 **N** 近看细节，点「走到这里」会沿通道走到展品附近。按 **M** 打开楼层图。
+
 [![Four players at the back of a virtual classroom in Lash Miller](docs/team-lm.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&start=LM&to=LM162)
 
 **LM 162 is a historical game scene.** The [2023 university project brief, p. 16](https://governingcouncil.utoronto.ca/system/files/agenda-items/20230518_GC_03d.pdf#page=16) describes the old rooms. The [Department of Chemistry's renovation update](https://www.chemistry.utoronto.ca/news/lash-miller-expansion-project-two-years-pictures) describes the removal of the old lecture halls. Use the [room directory](docs/rooms.md) for game destinations. All interiors, entrances and room routes are illustrative. For a real class, confirm the current room with your course and campus signage.
 
-**LM 162 采用改建前的教室编号。** 十栋楼的门厅、走廊、教室、座位和电梯均为游戏场景。实际课程地点请看本学期通知和校内标识。
+**LM 162 采用改建前的教室编号。** 楼层、门厅、走廊、教室、座位和电梯均为游戏示意。新增的化学实验室为创作场景。实际课程地点请看本学期通知和校内标识。
 
 ## Meet a friend · 一起走
 
@@ -109,11 +119,13 @@ npm run qa
 npm run shots
 ```
 
-`npm test` checks roof coverage, path connectivity, the simulation, Toronto clock changes, the Blender models, outdoor approaches to all 309 campus records, 38 indoor destinations, 3,648 seat locations, transit animation and chalk encoding. GitHub Pages deploys on pushes to `main` after the map and room checks pass and the committed distribution matches a fresh build.
+`npm test` checks roof coverage, path connectivity, the simulation, Toronto clock changes, the Blender models, outdoor approaches to all 309 campus records, 74 indoor destinations, 72 viewpoint approaches, 3,648 seat locations, transit animation and chalk encoding. GitHub Pages deploys on pushes to `main` after the map and room checks pass and the committed distribution matches a fresh build.
 
 `npm run qa` uses an installed Chrome in an isolated profile. Set `CHROME` to a browser executable if needed. The first suite measures pointer, wheel, pinch and camera behavior. The second loads the HTML offline and checks the new workflows, CSV downloads, view links and responsive controls. Browser screenshots and the camera report go to `qa/`. To check a deployment, pass its URL to `node tools/qa.mjs` and `node tools/workspace-test.mjs` separately.
 
-The third browser suite walks offline, tests the joystick and expanded map and interrupts a guide. `node tools/classrooms-test.mjs` takes a longer offline walk through every classroom and checks graphics cleanup. With the local room service running, `npm run qa:rooms` exercises independent players, lifts, a temporary network stall, reconnect, chalk, seats, sharing and synthetic voice. `npm run qa:soak -- 1200` exercises 24 local sockets for 20 minutes. `npm run qa:live` opens isolated temporary rooms on Pages. The audio test uses Chrome's synthetic capture device.
+`npm run qa:venues` visits all 36 featured spaces, checks both detail views, and verifies graphics cleanup. `npm run previews` captures the preview images locally from a built copy. Rebuild after refreshing them. With the local room service running, `npm run qa:venue-room` checks a two-player trip to Robarts, including shared weather, independent cameras and a lift ride.
+
+The third browser suite walks offline, tests the joystick and expanded map and interrupts a guide. `node tools/classrooms-test.mjs` takes a longer offline walk through every building and room and checks graphics cleanup. With the local room service running, `npm run qa:rooms` exercises independent players, lifts, a temporary network stall, reconnect, chalk, seats, sharing and synthetic voice. `npm run qa:soak -- 1200` exercises 24 local sockets for 20 minutes. `npm run qa:live` opens isolated temporary rooms on Pages. The audio test uses Chrome's synthetic capture device.
 
 Deno users can run `deno install --node-modules-dir=auto`, then `deno run -A tools/build.mjs`. Use `deno run -A --unsafe-proto tools/qa.mjs` and `deno run -A --unsafe-proto tools/workspace-test.mjs` for browser checks.
 
@@ -151,6 +163,7 @@ In `multiplayer/`, run `npm run check`, `npm test -- --run` and `npm run build` 
 | `data/teaching.json`, `src/teaching.js`, `src/indoor*.js` | [Room catalogue](docs/rooms.md), floors, lift, collision plans and indoor routes |
 | `src/architecture.js`, `src/atmosphere.js`, `src/park.js`, `src/streetcar.js` | Facade details, interiors, weather, street furniture and animated streetcars |
 | `src/lecture.js`, `src/chalk.js`, `src/social*.js` | Classroom activities and shared drawing |
+| `src/venue-*.js`, `src/venue.css`, `data/interior-previews.json` | Room plans, instanced furniture, architecture, art, camera views and the offline gallery |
 | `tools/theatre.py`, `assets/LM-162.blend` | Lecture theatre source and stage geometry |
 | `tools/classroom-studio.py`, `assets/Campus-in-class.blend` | Assemble the two saved Blender scenes using the cast and theatre files in `assets/` |
 | `tools/avatars.py`, `assets/Campus-Cast.blend` | Blender modelling, rigs and animation sources |
