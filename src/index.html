@@ -261,6 +261,7 @@ button.lg-item:hover { background: var(--accent-soft); }
 /* @include walk.css */
 /* @include indoor.css */
 /* @include social.css */
+/* @include venue.css */
 </style>
 
 <div id="app">
@@ -287,6 +288,7 @@ button.lg-item:hover { background: var(--accent-soft); }
     </div>
     <nav class="actions">
       <button id="walkBtn" type="button" data-icon="walk" data-i18n-title="walk" data-i18n-aria="walk" aria-pressed="false"><span data-i18n="walk"></span></button>
+      <button id="interiorsBtn" type="button" data-icon="interiors" data-i18n-title="interiors" data-i18n-aria="interiors" aria-haspopup="dialog"><span data-i18n="interiors"></span></button>
       <button id="pathsBtn" type="button" data-icon="path" data-i18n-title="paths" data-i18n-aria="paths" aria-pressed="false"><span data-i18n="paths"></span></button>
       <button id="compareBtn" type="button" data-icon="compare" data-i18n-title="compare" data-i18n-aria="compare" aria-pressed="false"><span data-i18n="compare"></span></button>
       <button id="tourBtn" type="button" data-icon="play" aria-pressed="false"><span>Campus tour</span></button>
@@ -375,6 +377,7 @@ button.lg-item:hover { background: var(--accent-soft); }
       <button class="btn" data-i18n="close"></button>
     </form>
   </dialog>
+  <dialog id="interiorsDialog" aria-labelledby="interiorTitle"></dialog>
   <section id="walk" hidden></section>
   <div id="loading"><div class="box"><div class="t">UTSG · Digital Twin</div><div class="m" id="loadMsg">Loading the 3D engine…</div><div class="bar"><i></i></div></div></div>
 </div>
@@ -2285,12 +2288,12 @@ const qEl = $('#q'), resEl = $('#results');
 let searchIdx = [];
 const normalizeSearch = (s) => s.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f'’·.]/g, '').replace(/[-\s]+/g, ' ').trim();
-// Stable OSM references. A known classroom opens its full virtual route.
+// Stable OSM references. A known room opens its full virtual route.
+/* @include venue-plan.js */
+/* @include teaching.js */
 const roomBuildings = {
-  LM:'w1466900017', BA:'w141691917', SS:'w7948423', UC:'w8032167', CH:'w330718925',
-  MP:'w1428103037', MY:'w403302492', ES:'r2152', SF:'w13403180', GB:'r76177',
-  RL:'w7991747', HH:'r1989', KX:'r2032', SM:'r14756874', MS:'w23433615',
-  VC:'w204323029', TC:'r2687', SI:'w10336055', EX:'w23436928', FI:'w23432948',
+  SI:'w10336055',
+  ...Object.fromEntries(teachingData.buildings.map((b) => [b.code,b.id])),
 };
 const roomCodes = Object.fromEntries(Object.entries(roomBuildings).map(([k,v])=>[v,k]));
 const campusAliases = {
@@ -2307,7 +2310,7 @@ function destinationQuery(text) {
 }
 function buildSearch() {
   searchIdx = meta.filter((m) => (m.n || m.a) && anchors[m.i]).map((m) => ({
-    mi: m.i, text: normalizeSearch([m.n, m.z, m.lm?.al, m.a, m.id,roomCodes[m.id],campusAliases[m.id]].join(' ')),
+    mi: m.i, text: normalizeSearch([m.n, m.z, m.lm?.al, m.a, m.id,roomCodes[m.id],campusAliases[m.id],teachingData.buildings.find(b=>b.id===m.id)?.zh].join(' ')),
     rank: (m.lm ? 20 - (m.lm.rank || 9) : 0) + (m.cp ? 5 : 0),
   }));
   for (const P of pois) {
@@ -2327,6 +2330,13 @@ function runSearch() {
     .sort((a, b) => b.score - a.score).slice(0, 8);
   const matchRoom=roomFromText(qEl.value);
   if(matchRoom) resList.unshift({mi:meta.findIndex(m=>m.id===matchRoom.id),room:matchRoom});
+  else if (!roomBuildings[q.toUpperCase()] && !Object.hasOwn(roomCodes,q)) {
+    const interiors = venueMatches(q).slice(0, 4);
+    resList.push(...interiors.map(({key, b, number}) => ({
+      mi: meta.findIndex(m => m.id === b.id),
+      room: { key, label: roomTitle(b.code,number), id: b.id, code:b.code, venue: true, legacy: false }
+    })));
+  }
   resSel = 0;
   resEl.hidden = false;
   resEl.innerHTML = resList.length ? resList.map((r, k) => {
@@ -2354,7 +2364,7 @@ function pickResult(k) {
   const r = resList[k];
   if (!r) return;
   stopTour();
-  if(r.room) {dismissSearch();qEl.blur();campusWalk.enter(r.mi,r.room.key);return;}
+  if(r.room) {dismissSearch();qEl.blur();campusWalk.enter(r.mi,r.room.key,r.room.venue ? r.room.code : '');return;}
   if (r.poi != null) selectPoi(r.poi, true); else select(r.mi, true);
   dismissSearch();
   qEl.blur();
@@ -2375,7 +2385,13 @@ qEl.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') { e.stopPropagation(); qEl.value = ''; dismissSearch(); qEl.blur(); }
 });
 document.addEventListener('keydown', (e) => {
-  if (campusWalk.active) return;
+  if (campusWalk.active || $('#interiorsDialog').open) return;
+  if (e.code === 'KeyI' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing &&
+      !e.target.closest('input,textarea,select,dialog,[contenteditable]')) {
+    e.preventDefault();
+    $('#interiorsBtn').click();
+    return;
+  }
   if (e.key === '/' && !e.target.closest('input,select,textarea,dialog')) { e.preventDefault(); qEl.focus(); qEl.select(); }
   if (e.key === 'Escape' && !$('#shareDialog').open) {
     if (closeMenus()) return;
@@ -2631,10 +2647,24 @@ $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh
 /* @include monuments.js */
 /* @include campus-detail.js */
 /* @include walk-world.js */
-/* @include teaching.js */
 /* @include chalk.js */
 /* @include lecture.js */
 /* @include architecture.js */
+/* @include venue-finish.js */
+/* @include venue-kit.js */
+/* @include venue-glass.js */
+/* @include venue-surfaces.js */
+/* @include venue-roofs.js */
+/* @include venue-shell.js */
+/* @include venue-furniture.js */
+/* @include venue-art.js */
+/* @include venue-stage.js */
+/* @include venue-workshop.js */
+/* @include venue-engineering.js */
+/* @include venue-displays.js */
+/* @include venue-life.js */
+/* @include venue-feature.js */
+/* @include venue-lobby.js */
 /* @include indoor-scene.js */
 /* @include indoor-plan.js */
 /* @include walk-actors.js */
@@ -2649,6 +2679,7 @@ $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh
 /* @include walk-scene.js */
 /* @include walk-ui.js */
 /* @include walk-atlas.js */
+/* @include venue-directory.js */
 /* @include walk.js */
 
 // ------------------------------------------------------------------ boot

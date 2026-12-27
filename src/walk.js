@@ -140,6 +140,8 @@ const campusWalk = (() => {
     $('#wConnect span').textContent = titles[mode];
   }
   function resetPlay() {
+    endInspection();
+    if ($('#interiorsDialog').open) $('#interiorsDialog').close();
     closePhoto();
     clearInput();
     voice?.dispose();
@@ -197,7 +199,7 @@ const campusWalk = (() => {
         W('Guide to ', '向导带你去 ') +
           classroomName(r) +
           ' · ' +
-          (r.building.legacy
+          (r.building.legacy && !r.venue
             ? W('Pre-renovation model', '改建前的历史示意场景')
             : W('Illustrative interior', '室内示意场景')),
       );
@@ -246,8 +248,9 @@ const campusWalk = (() => {
     canvas.setAttribute('aria-label', W('Avatar preview. Drag to rotate.', '角色预览，拖动旋转。'));
     canvas.focus({ preventScroll: true });
   }
-  async function enter(mi = -1, classroom = '', start = '') {
+  async function enter(mi = -1, classroom = '', start = '', instant = false) {
     if (stage || opening) return;
+    if (tour) stopTour();
     savedFocus = document.activeElement;
     const id = ++generation;
     opening = id;
@@ -268,6 +271,13 @@ const campusWalk = (() => {
       root.hidden = false;
       app.classList.add('walking');
       lobby();
+      if (instant && pendingRoom && !invited) {
+        const target = pendingRoom;
+        pendingRoom = '';
+        pending = -1;
+        play('');
+        visitRoom(target);
+      }
     } catch (e) {
       console.error(e);
       if (rig) leave();
@@ -299,10 +309,11 @@ const campusWalk = (() => {
     canvas.setAttribute('aria-label', tr('canvasAria'));
     rig?.leave();
     rig = null;
-    if (location.hash.startsWith('#room=') || new URLSearchParams(location.search).has('walk')) {
+    if (location.hash.startsWith('#room=') || new URLSearchParams(location.search).has('walk') || new URLSearchParams(location.search).has('visit')) {
       const url = new URL(location.href);
       url.hash = '';
       url.searchParams.delete('walk');
+      url.searchParams.delete('visit');
       url.searchParams.delete('to');
       url.searchParams.delete('start');
       try {
@@ -366,8 +377,30 @@ const campusWalk = (() => {
       $('#wHints')?.classList.add('gone');
     }, 11000);
   }
+  // Quick visits are intentionally local. Shared rooms always use the
+  // existing door and lift route so the other players can follow on foot.
+  function visitRoom(key) {
+    const room = school.rooms.get(key);
+    if (!room) return;
+    if (net) { guideRoom(key); return; }
+    stand();
+    stopTrip();
+    toggleSheet();
+    if (!changeSpace(room.space, room.goal, room.yaw, false)) return;
+    Object.assign(rig.view, { first: !!room.venue, pitch: room.venue ? 0.067 : 0.155 });
+    $('#wEye').setAttribute('aria-pressed', String(rig.view.first));
+    turnHold = now + 3000;
+    $('#wHints').classList.add('gone');
+    lastMap = 0;
+  }
   function restore() {
     const q = new URLSearchParams(location.search);
+    if (q.get('interiors') === '1' && !invited) { browseInteriors(); return; }
+    const visit = q.get('visit')?.toUpperCase();
+    if (visit && Object.hasOwn(teachingData.venues, visit) && !invited) {
+      enter(-1, visit, visit.slice(0, 2), true);
+      return;
+    }
     const to = q.get('to') || '',
       room = roomFromText(to);
     if (q.get('walk') === '1' || invited)
@@ -834,6 +867,7 @@ const campusWalk = (() => {
         : '';
     }
   }
+  /* @include venue-visit.js */
   /* @include walk-guide.js */
   /* @include walk-social.js */
   /* @include walk-photo.js */
@@ -1008,6 +1042,15 @@ const campusWalk = (() => {
     bindSocial();
     bindPhotos();
     on('wExit', leave);
+    on('wInteriors', browseInteriors);
+    on('wOpenInteriors', browseInteriors);
+    on('wInspect', () => inspectVenue(0));
+    on('wFocusDone', endInspection);
+    on('wFocusWalk', walkToDetail);
+    on('wFocusIn', () => zoomInspection(1.3));
+    on('wFocusOut', () => zoomInspection(1 / 1.3));
+    on('wFocusPrev', () => inspectVenue(focusIndex - 1));
+    on('wFocusNext', () => inspectVenue(focusIndex + 1));
     on('wDestination', () => toggleSheet('wPlaces'));
     on('wRadar', () => toggleSheet(inside ? 'wFloorSheet' : 'wAtlas'));
     on('wDoorAction', useDoor);
@@ -1118,7 +1161,8 @@ const campusWalk = (() => {
     if (inside) {
       if (pickSeat(ray)) return;
       const hit = inside.pick(ray, hero.p);
-      if (hit?.room) guideRoom(hit.room.key);
+      if (hit?.feature) guideRoom(hit.feature);
+      else if (hit?.room) guideRoom(hit.room.key);
       else if (hit?.point && world.sight(hero.p, hit.point)) walkTo(hit.point);
       return;
     }
@@ -1144,13 +1188,16 @@ const campusWalk = (() => {
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 5) drag.moved = true;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
-    if (photo) {
+    if (focusRoom) {
+      detailYaw = clamp(detailYaw + dx * 0.0035 / detailZoom, -1.25, 1.25);
+      detailPitch = clamp(detailPitch + dy * 0.0035 / detailZoom, -0.83, 0.83);
+    } else if (photo) {
       photo.yaw += dx * 0.006;
       photo.pitch = clamp(photo.pitch + dy * 0.003, -0.19, 0.99);
     } else if (stage === 'lobby') hero.p.yaw -= dx * 0.011;
     else {
       rig.view.yaw += dx * 0.0062;
-      rig.view.pitch = clamp(rig.view.pitch + dy * 0.004, 0.035, 1.07);
+      rig.view.pitch = clamp(rig.view.pitch + dy * 0.004, inside && rig.view.first ? -0.96 : 0.035, 1.07);
       turnHold = performance.now() + 2900;
     }
     drag.x = e.clientX;
@@ -1158,7 +1205,7 @@ const campusWalk = (() => {
   });
   canvas.addEventListener('pointerup', (e) => {
     if (!stage || drag?.id !== e.pointerId) return;
-    if (!photo && stage === 'game' && !drag.moved && e.button === 0) tap(e);
+    if (!photo && !focusRoom && stage === 'game' && !drag.moved && e.button === 0) tap(e);
     drag = null;
   });
   canvas.addEventListener('lostpointercapture', (e) => {
@@ -1169,6 +1216,7 @@ const campusWalk = (() => {
     (e) => {
       if (stage !== 'game') return;
       e.preventDefault();
+      if (focusRoom) { zoomInspection(Math.exp(clamp(-e.deltaY * 0.0015, -0.25, 0.25))); return; }
       if (photo) {
         photo.distance = clamp(photo.distance * Math.exp(e.deltaY * 0.0015), 2.15, 13);
         return;
@@ -1192,6 +1240,19 @@ const campusWalk = (() => {
     'ShiftRight',
   ];
   window.addEventListener('keydown', (e) => {
+    if ($('#interiorsDialog').open) return;
+    if (focusRoom) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.key === '+' || e.key === '=') zoomInspection(1.25);
+      else if (e.key === '-') zoomInspection(0.8);
+      else if (e.key === 'Escape' || e.code === 'KeyN') endInspection();
+      else if (e.key === 'ArrowLeft') inspectVenue(focusIndex - 1);
+      else if (e.key === 'ArrowRight') inspectVenue(focusIndex + 1);
+      else if (e.code === 'KeyI') browseInteriors();
+      else return;
+      e.preventDefault();
+      return;
+    }
     if (!stage || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (photo) {
       if (e.key === 'Escape' || e.code === 'KeyP') {
@@ -1218,7 +1279,9 @@ const campusWalk = (() => {
     } else if (!e.repeat && e.key === 'Enter' && !e.target.closest('button') && net?.online) {
       e.preventDefault();
       toggleSheet('wChat');
-    } else if (!e.repeat && e.code === 'KeyG') greet();
+    } else if (!e.repeat && e.code === 'KeyI') browseInteriors();
+    else if (!e.repeat && e.code === 'KeyN') inspectVenue(0);
+    else if (!e.repeat && e.code === 'KeyG') greet();
     else if (!e.repeat && e.code === 'KeyM') toggleSheet(inside ? 'wFloorSheet' : 'wAtlas');
     else if (!e.repeat && e.code === 'KeyF') useDoor();
     else if (!e.repeat && e.code === 'KeyC') changeSeat();
@@ -1328,13 +1391,13 @@ const campusWalk = (() => {
   function frame(dt, time) {
     now = time;
     if (!hero) return;
-    if (stage === 'game' && !photo) step(dt);
+    if (stage === 'game' && !photo && !focusRoom) step(dt);
     if (photo) hero.p.speed = 0;
     const guide = trip?.actor || arrival?.actor;
     const walkers = [hero.p, ...onlinePeers().map((peer) => peer.actor.p)];
     if (guide) walkers.push(guide.p);
     let eye = false;
-    if (inside) eye = inside.follow(hero.p, rig.view, dt, walkers);
+    if (inside) eye = inside.follow(hero.p, rig.view, dt, walkers, rig.weather);
     else {
       rig.follow(hero.p, stage === 'lobby', dt, serverDelta);
       gates.animate(walkers, dt);
@@ -1347,7 +1410,7 @@ const campusWalk = (() => {
       inWorld(),
       inside ? world.elevation(hero.p) : 0,
     );
-    if (eye || rig.view.first) {
+    if (eye || rig.view.first || focusRoom) {
       hero.root.visible = false;
       hero.tag.hidden = true;
     }
@@ -1418,6 +1481,7 @@ const campusWalk = (() => {
       }
     }
     if (photo) photoCamera(dt);
+    if (focusRoom) detailCamera();
     renderer.render(inWorld(), camera);
     if (photo) savePhoto();
   }
@@ -1434,6 +1498,9 @@ const campusWalk = (() => {
       dye: clothing,
       seat: selfSeat()?.index,
       firstPerson: rig.view.first,
+      detail: focusRoom ? focusIndex : null,
+      detailZoom: focusRoom ? detailZoom : null,
+      venue: inside && world.roomAt(hero.p)?.venue ? world.roomAt(hero.p).key : null,
       weather: rig.weather,
       host: !!profile && profile.id === hostId,
       streetcar: inside ? null : Math.round(rig.tram),
@@ -1475,6 +1542,7 @@ const campusWalk = (() => {
     };
   }
   on('walkBtn', () => enter());
+  on('interiorsBtn', browseInteriors);
   return {
     enter,
     restore,

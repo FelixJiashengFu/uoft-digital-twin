@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import {
+	catalogue,
 	canCross,
 	canSit,
 	inBounds,
@@ -179,7 +180,13 @@ export default {
 		const url = new URL(request.url);
 		if (url.pathname === "/health" && request.method === "GET") {
 			return Response.json(
-				{ service: "uoft-campus-walk", protocol: 2, capacity: MAX_PLAYERS, indoor: true },
+				{
+					service: "uoft-campus-walk",
+					protocol: 2,
+					capacity: MAX_PLAYERS,
+					indoor: true,
+					catalogue,
+				},
 				{ headers: { "Cache-Control": "no-store" } },
 			);
 		}
@@ -722,7 +729,8 @@ export class CampusRoom extends DurableObject<Env> {
 				break;
 			}
 			case "projection": {
-				const room = roomAt(p)?.key;
+				const location = roomAt(p);
+				const room = location?.theatre && location.key;
 				if (!s.v2 || !room || m.room !== room) {
 					break;
 				}

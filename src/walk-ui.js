@@ -39,7 +39,7 @@ function walkMarkup() {
     invite = wt('Invite', '邀请');
   const name = wt('Your nickname', '你的昵称'),
     chat = wt('Room chat', '房间聊天');
-  const place = wt('Building or classroom', '去哪栋楼或教室？'),
+  const place = wt('Building or room', '去哪栋楼或房间？'),
     room = wt('Walk together', '一起走');
   const online = location.protocol !== 'file:' && (walkLocal || location.origin === new URL(walkPublicURL).origin);
   return `
@@ -105,7 +105,17 @@ function walkMarkup() {
       <div id="wTeamToast" hidden>
         <span id="wInvitation"></span><button type="button" id="wAccept">${wt('Follow', '跟上')}</button>${button('wIgnore', 'close', wt('Decline', '忽略'))}
       </div>
-      <div id="wClassTools" hidden>${button('wSeat', 'seat', wt('Choose seat', '选座'), true)}${button('wScreen', 'board', wt('Projector', '投影'), true)}</div>
+      <div id="wClassTools" hidden>${button('wSeat', 'seat', wt('Choose seat', '选座'), true)}${button('wScreen', 'board', wt('Projector', '投影'), true)}
+        ${button('wInspect', 'eye', wt('Closer look', '近看细节'), true)}
+        ${button('wInteriors', 'interiors', tr('interiors'), true)}</div>
+      <div id="wFocusControls" hidden>
+        <div class="focus-intro"><div id="wFocusCaption" aria-live="polite"></div>
+          ${button('wFocusWalk','walk',wt('Walk over','走到这里'),true)}</div>
+        <div>${button('wFocusPrev','back',wt('Previous view', '上一处'))}
+        ${button('wFocusNext','next',wt('Next view','下一处'))}
+        ${button('wFocusOut','minus',tr('zoomOut'))}${button('wFocusIn','plus',tr('zoomIn'))}
+        ${button('wFocusDone','close',wt('Walk','继续漫游'),true)}</div>
+      </div>
       <div id="wFollowers" hidden></div>
       <div id="wDepart" hidden>
         <span id="wReadyCount"></span>
@@ -211,14 +221,15 @@ function walkMarkup() {
       <aside class="w-sheet w-paper" id="wPlaces" hidden>
         <div class="w-heading"><h3>${wt('Campus guide', '校园向导')}</h3>${close()}</div>
         <label class="w-filter">${icon('search')}<input type="search" id="wFind" autocomplete="off" aria-label="${place}" placeholder="${wt('Try “LM 162” or “Robarts”', '试试“带我去化学楼”或“LM 162”')}"></label>
-        <div id="wScope"><button type="button" data-scope="all">${wt('All', '全部')}</button><button type="button" data-scope="class">${wt('Classrooms', '教室')}</button><button type="button" data-scope="building">${wt('Buildings', '教学楼')}</button></div>
+        <button type="button" id="wOpenInteriors">${icon('interiors')}${wt('Browse interiors', '看图选室内空间')}${icon('next')}</button>
+        <div id="wScope"><button type="button" data-scope="all">${wt('All', '全部')}</button><button type="button" data-scope="class">${wt('Interiors', '室内')}</button><button type="button" data-scope="building">${wt('Buildings', '楼宇')}</button></div>
         <div id="wResults"></div>
         <p class="w-fine">${wt('Illustrative interiors. LM uses pre-renovation rooms. For the virtual campus only.', '室内为游戏示意场景。LM 使用改建前的教室编号，请勿用于实地导航。')}</p>
       </aside>
       <aside class="w-sheet w-paper" id="wFloorSheet" hidden>
         <div class="w-heading"><h3 id="wFloorTitle"></h3>${close()}</div>
         <div id="wLevels"></div>
-        <canvas id="wFloorPlan" role="img" aria-label="${wt('Floor plan. Select a classroom below.', '楼层平面图，可从下方选择教室。')}"></canvas>
+        <canvas id="wFloorPlan" role="img" aria-label="${wt('Floor plan. Select a room below.', '楼层平面图，可从下方选择房间。')}"></canvas>
         <div id="wFloorRooms"></div>
         <button id="wToFloor" class="w-primary" type="button" hidden></button>
         <div id="wFloorActions"><button type="button" id="wToCampus">${icon('back')}${wt('Guide me out', '带我出楼')}</button>
@@ -250,6 +261,7 @@ function walkMarkup() {
           <dt>Q / E</dt><dd>${wt('Turn the view, or drag to look around. Scroll to zoom.', '转动视角，也可以拖动画面。滚轮可缩放。')}</dd>
           <dt>M</dt><dd>${wt('Open the map, then select a building or meeting point.', '展开小地图，选择一栋楼或一个集合点。')}</dd>
           <dt>F</dt><dd>${wt('Enter at a marked door or use the lift. Search LM 162 for an indoor walk.', '在带标牌的门口进出楼，或乘坐电梯。搜索 LM 162 可体验室内带路。')}</dd>
+          <dt>I / N</dt><dd>${wt('Browse interiors or inspect details in a featured space.', '打开室内目录，或在特色空间近看细节。')}</dd>
           <dt>V / C / R / P</dt><dd>${wt('Switch camera, choose a seat, open activities or take a group photo.', '切换视角、选座、打开互动面板或合影。')}</dd>
           <dt>Shift / G / Enter</dt><dd>${wt('Run, wave, or chat. Wave near a student for a greeting.', '跑步、挥手、聊天。靠近校园路人挥手，他们也会回应。')}</dd>
           <dt>${wt('Campus guide', '校园向导')}</dt><dd>${wt('Tap an NPC to ask directions, search by building code or tap a facade. Move manually to take over.', '点 NPC 问路、按楼号搜索，或点楼体选目的地。自己移动即可接管方向。')}</dd>

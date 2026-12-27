@@ -32,6 +32,7 @@ function expand(path, parents = []) {
 }
 const html = expand(src)
   .replace('__TWIN_ENGINE__', () => engine)
+  .replace('__VENUE_PREVIEWS__', () => read(join(ROOT, 'data', 'interior-previews.json')).trim())
   .replace('__CAMPUS_CAST__', () => asset('students.glb'))
   .replace('__THEATRE_GEOMETRY__', () => asset('theatre.glb'))
   .replace('__TEACHING_DATA__', () => read(join(ROOT, 'data', 'teaching.json')).replaceAll('</', '<\\/'))

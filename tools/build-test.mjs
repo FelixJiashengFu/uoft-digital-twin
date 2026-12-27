@@ -55,5 +55,7 @@ assert(standalone.includes(hall.toString('base64')));
 const room = JSON.parse(hall.toString('utf8', 20, 20 + hall.readUInt32LE(12)));
 assert.match(room.asset.generator, /Blender/);
 assert.equal(room.nodes.filter((n) => n.name.startsWith('Frame ')).length, 96);
-assert(!/__TEACHING_DATA__|__THEATRE_GEOMETRY__/.test(standalone));
+assert(!/__TEACHING_DATA__|__THEATRE_GEOMETRY__|__VENUE_PREVIEWS__/.test(standalone));
+assert(standalone.includes(read('data/interior-previews.json').trim()));
+assert.equal(new Set(Object.values(JSON.parse(read('data/interior-previews.json')))).size, 36);
 console.log('PASS  Blender models, portraits, rig, seven actions and 96-seat lecture hall');

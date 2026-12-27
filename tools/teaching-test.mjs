@@ -4,9 +4,17 @@ const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const campus = JSON.parse(read('data/campus.json')),
   data = JSON.parse(read('data/teaching.json'));
 const outside = Function(read('src/walk-world.js') + '\nreturn createWalkWorld')()(campus);
-const load = Function('__TEACHING_DATA__', read('src/teaching.js') + '\nreturn teachingDirectory')(data);
+const load = Function('__TEACHING_DATA__', read('src/venue-plan.js') + read('src/teaching.js') + '\nreturn teachingDirectory')(data);
 const school = load(outside);
 const { floors, rooms, buildings } = school;
+const views = Function(read('src/venue-visit.js') + '\nreturn venueViews')();
+const previews = JSON.parse(read('data/interior-previews.json'));
+const featured = Object.keys(data.venues).sort();
+assert.deepEqual(Object.keys(views).sort(), featured, 'Each featured space needs camera views');
+assert.deepEqual(Object.keys(previews).sort(), featured, 'Missing interior preview');
+assert.deepEqual([...rooms.values()].filter(r=>r.venue).map(r=>r.key).sort(), featured);
+assert.equal(buildings.size, data.buildings.length);
+let visitedViews = 0;
 let legs = 0,
   destinations = 0;
 function check(from, start, to, end, label) {
@@ -42,6 +50,35 @@ for (const room of rooms.values()) {
   const trip = check('', outside.spawn, room.space, room.goal, room.key);
   const back = check(room.space, room.goal, '', outside.spawn, room.key + ' return');
   assert.equal(trip.length, back.length);
+  if (room.venue) {
+    const guide = room.at(1.94, 3.7);
+    assert(floor.open(guide.x, guide.z), room.key + ' guide');
+    assert.equal(floor.elevation(room.goal), 0);
+    assert(room.fixtures.length > 0, room.key);
+    for (const f of room.fixtures) {
+      const { x0, x1, z0, z1 } = f.footprint;
+      const center = room.at(f.x, f.d);
+      assert(!floor.open(center.x, center.z), room.key + ' ' + f.kind);
+      assert(x0 >= room.box.x0 && x1 <= room.box.x1 && z0 >= room.box.z0 && z1 <= room.box.z1,
+        room.key + ' extends outside ' + f.kind);
+    }
+    const preview = Buffer.from(previews[room.key], 'base64');
+    assert.equal(preview.readUInt16BE(0), 0xffd8, room.key + ' JPEG');
+    assert(views[room.key].length >= 2);
+    for (const [en, zh, x, y, d, u, h, t] of views[room.key]) {
+      assert(en && zh && y > 0 && h > 0, room.key + ' viewpoint label');
+      assert.equal(floor.roomAt(room.at(u,t)),room,room.key + ' subject');
+      const eye = floor.nearest(room.at(x,d),4);
+      assert(eye && floor.roomAt(eye) === room, room.key + ' photo spot');
+      check(room.space, room.goal, room.space, eye, room.key + ' walk to ' + en);
+      visitedViews++;
+    }
+    const far = floor.nearest(room.at(0, 14.8), 5);
+    assert(far && room.local(far).d > 10, room.key);
+    check(room.space, room.goal, room.space, far, room.key + ' explore');
+    destinations++;
+    continue;
+  }
   const seat = room.at(2, 6),
     front = room.at(0, 14);
   assert(!floor.open(seat.x, seat.z), 'Seating collision ' + room.key);
@@ -76,7 +113,9 @@ console.log(
   floors.size,
   'floors,',
   destinations,
-  'teaching spaces,',
+  'rooms,',
+  visitedViews,
+  'viewpoints,',
   legs,
   'route legs.',
 );
@@ -84,6 +123,7 @@ console.log(
 const ui = Function(read('src/social-data.js') + '\nreturn {seatPoint,seatLabel,seals}')();
 let options = 0;
 for (const room of rooms.values()) {
+  if (room.venue) continue;
   const floor = floors.get(room.space),
     positions = new Set(),
     labels = new Set();

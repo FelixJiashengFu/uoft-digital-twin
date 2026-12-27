@@ -37,7 +37,7 @@ function campusFront(art, node, b) {
     SF: '10 KING’S COLLEGE RD',
     CH: '31 KING’S COLLEGE CIR',
   };
-  const old = ['UC', 'CH', 'SF'].includes(b.code);
+  const old = ['UC', 'CH', 'SF', 'HH', 'TC', 'KX', 'VC', 'SM'].includes(b.code);
   const glazed = ['LM', 'BA', 'MY', 'MP'].includes(b.code);
   const deck = { UC: 11, CH: 7, SF: 8, BA: 6 }[b.code] || 5;
   for (let row = 0; row < deck; row++) {
@@ -222,6 +222,16 @@ function campusFront(art, node, b) {
     for (const x of [-1.859, 1.859]) lantern(x, 2.15, 0.681);
     return;
   }
+  // Keep added portals compact on angled and recessed footprint segments.
+  if (b.venueOnly) {
+    for (const s of [-1, 1]) {
+      panel(metal, s * 2.75, 2.18, 0.12, 0.31, 4.36, 0.29);
+      panel(b.colour, s * 2.75, 2.28, 0.285, 0.26, 3.86, 0.064);
+      panel(white, s * 2.75, 3.94, 0.351, 0.145, 0.44, 0.045, true);
+    }
+    panel(metal, 0, 4.287, 0.168, 5.87, 0.382, 0.351);
+    return;
+  }
   const H = { SS: 7.07, LM: 13.92, BA: 10.69, MY: 14.1, MP: 14, ES: 10.55, GB: 10.35 }[b.code] || 10.7;
   const [left, right] = { LM: [-8.97, 17.834], MP: [-14.47, 7.91], ES: [-2.82, 14.01], BA: [-2.14, 12.23] }[
     b.code
@@ -306,7 +316,11 @@ function facultyMark(c, b, x, y, r, colour) {
   c.lineWidth = 2.3;
   c.strokeStyle = colour;
   c.lineJoin = c.lineCap = 'round';
-  if (b.code === 'MP') {
+  if (b.venueOnly) {
+    const symbols = { RL: 'SS2102', SM: 'SS2102', RB: 'SS2102', PR: 'SS2102', HH: 'UC179', TC: 'UC179',
+      KX: 'UC179', VC: 'UC179', LW: 'CHHALL', EJ: 'CHHALL', BT: 'CHHALL', PB: 'LM162', IN: 'BA1130' };
+    c.stroke(new Path2D(seals[symbols[b.code] || 'GB304']));
+  } else if (b.code === 'MP') {
     for (let i = 0; i < 3; i++) {
       c.beginPath();
       c.ellipse(0, 0, 23, 8, (i * Math.PI) / 3, 0, Math.PI * 2);
@@ -340,7 +354,7 @@ function facultyHall(art, b, plan, shell) {
     oak = '#b77f51',
     beam = '#344b54',
     ivory = '#f1dbb1';
-  const classic = ['UC', 'CH', 'SF'].includes(b.code),
+  const classic = ['UC', 'CH', 'SF', 'HH', 'TC', 'KX', 'VC', 'SM'].includes(b.code),
     science = ['LM', 'MP', 'ES'].includes(b.code);
   const bone = ['#d5bb92', '#efd2a6', '#d3ab82'];
   function cylinder(node, a, z, width, material) {
@@ -370,7 +384,10 @@ function facultyHall(art, b, plan, shell) {
   function suspend(p, r = 0.011) {
     cylinder(gallery, p, v(p.x, 1.075, p.z), r, steel);
   }
-  if (b.code === 'LM') {
+  const hasMobile = venueMobile(art, gallery, b, v, dot, suspend, { steel, bright, light, lacquer });
+  if (hasMobile) {
+    gallery.rotation.y = 0.31;
+  } else if (b.code === 'LM') {
     // A ball-and-stick mobile over the centre of the lobby.
     const atom = (i, r) =>
       v(

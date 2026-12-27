@@ -1,9 +1,10 @@
 // User-facing map tools. OSM ids keep shared selections stable across data rebuilds.
 const extraStrings = {
+  interiors: ['Interiors', '室内漫游'],
   walk: ['Walk together', '一起走'], walkTo: ['Walk here with a guide', '让向导带我去这里'],
   location: ['St. George Campus · Toronto', '圣乔治校区 · 多伦多'],
-  searchPh: ['Find a building or artwork', '搜索建筑或艺术品'],
-  searchAria: ['Search buildings and art', '搜索建筑和艺术品'],
+  searchPh: ['Find a building, room or artwork', '搜索建筑、房间或艺术品'],
+  searchAria: ['Search buildings, rooms and art', '搜索建筑、房间和艺术品'],
   preview: ['Preview', '预览'], pathProgress: ['Path progress', '步道进度'],
   paths: ['Paths', '步道'], compare: ['Compare', '对比'],
   share: ['Copy view link', '复制当前视图链接'], copied: ['View link copied', '已复制视图链接'],
@@ -31,6 +32,7 @@ STR.en.credit = (d) => `${osmCredit} contributors · ODbL · ${esc(d)}<span clas
 STR.zh.credit = (d) => `${osmCredit} 贡献者 · ODbL · ${esc(d)}<span class="extra"> · 非官方 · 模拟读数</span>`;
 
 const icons = {
+  interiors: 'M3 21h18M5 20V4h14v16M5 4l9-2v20l-9-2M10 12h.4',
   walk: 'M11 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4 13l2-5 5-1 4 5 4 1M11 7l-1 7-5 7m5-7 5 2 2 6M18 5h5m-2.5-2.5v5',
   path: 'M5 9a3 3 0 1 0 0-6 3 3 0 1 0 0 6Zm14 12a3 3 0 1 0 0-6 3 3 0 1 0 0 6ZM8 6h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7',
   compare: 'M3 20h18M5 16V9h5v7M14 16V4h5v12',
@@ -200,9 +202,9 @@ function buildingActions(mi) {
   if (!meta[mi].cp || !anchors[mi]) return '';
   const interior=teachingData.buildings.find(b=>b.id===meta[mi].id);
   const classrooms=interior?`<div class="model-rooms">
-    <p>${interior.legacy?wt('From entrance • pre-renovation model','从门口出发 · 改建前历史示意'):wt('From entrance • illustrated classrooms','从门口出发 · 室内示意')}</p>
+    <p>${interior.legacy?wt('From entrance • pre-renovation model','从门口出发 · 改建前历史示意'):wt('From entrance • illustrated interiors','从门口出发 · 室内示意')}</p>
     <div>${interior.floors.flatMap(f=>Object.values(f.rooms).map(n=>
-      `<button type="button" data-class-in="${mi}" data-class-key="${roomKey(interior.code,n)}" data-entry="${interior.code}">${interior.code} ${esc(n)}</button>`)).join('')}</div>
+      `<button type="button" data-class-in="${mi}" data-class-key="${roomKey(interior.code,n)}" data-entry="${interior.code}">${esc(roomTitle(interior.code,n))}</button>`)).join('')}</div>
     </div>`:'';
   return `<div class="action-row"><button class="btn primary" data-action="paths" type="button">${icon('path')}${tr('pathFrom')}</button><button class="btn" data-action="compare" type="button">${icon('compare')}${tr('compare')}</button></div>
     <div class="action-row"><button class="btn walk-here" type="button" data-walk-to="${mi}">${icon('walk')}${tr('walkTo')}</button></div>${classrooms}`;

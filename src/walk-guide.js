@@ -48,6 +48,7 @@ function changeSpace(to, point, yaw, notify) {
   const pos = place.nearest(point, 4);
   if (!pos) return false;
   if (space !== to) {
+    endInspection();
     if (notify) net?.move(hero.p, performance.now(), true);
     if (inside) inside.dispose();
     space = to;
@@ -146,14 +147,16 @@ function portalHint() {
     delay = now - lastCross > 640;
   if (inside) {
     const b = world.building;
-    put('wInsideName', spaceLabel(world, p) + ' · ' + b.name);
+    const visit = world.roomAt(p)?.venue;
+    put('wInsideName', spaceLabel(world, p) + (visit ? '' : ' · ' + b.name));
     put(
       'wInsideNote',
-      b.legacy ? W('Pre-renovation model', '改建前 · 历史示意') : W('Illustrative interior', '室内示意场景'),
+      visit ? b.name + W(' · Illustrated', ' · 室内示意') :
+        b.legacy ? W('Pre-renovation model', '改建前 · 历史示意') : W('Illustrative interior', '室内示意场景'),
     );
     if (world.level === 1 && world.distance(p, school.exit) < 3.05) {
       action = () => crossDoor(school.portal(space, ''));
-      label = W('Exit building', '走出教学楼');
+      label = W('Exit building', '走出大楼');
     } else if (b.floors.length > 1 && world.distance(p, school.lift) < 3.3) {
       action = () => toggleSheet('wFloorSheet');
       label = W('Use lift', '乘坐电梯');
@@ -197,7 +200,7 @@ function results() {
       const m = meta[i],
         name = comparisonName(m);
       const keys = normalizeSearch(
-        [m.n, m.z, m.a, m.id, m.lm?.al, name, roomCodes[m.id], campusAliases[m.id]].join(' '),
+        [m.n, m.z, m.a, m.id, m.lm?.al, name, roomCodes[m.id], campusAliases[m.id], school.buildings.get(roomCodes[m.id])?.zh].join(' '),
       );
       const rank = suggested.indexOf(m.n);
       return {
@@ -216,6 +219,8 @@ function results() {
     if (!q) return true;
     return (
       r.key.toLowerCase().includes(query) ||
+      (r.venue && q.split(' ').every((term) => normalizeSearch([r.venue.terms, r.venue.en, r.venue.zh,
+        r.building.name, r.building.zh, r.building.code].join(' ')).includes(term))) ||
       r.number.toLowerCase() === query ||
       list.some((row) => row.m.id === r.building.id)
     );
@@ -243,7 +248,7 @@ function results() {
     button.dataset.room = r.key;
     if (parsed) button.dataset.place = r.building.id;
     button.innerHTML = `<img src="${walkPortraits[4]}" alt=""><div><b>${esc(classroomName(r))}</b><small>${esc(r.building.name)} · ${school.floors.get(r.space).level}${W('F', ' 楼')}</small></div>
-       <span class="${r.building.legacy ? 'legacy' : ''}">${r.building.legacy ? W('Historical', '历史示意') : W('Classroom', '室内')}</span>${icon('next')}`;
+       <span class="${r.building.legacy && !r.venue ? 'legacy' : ''}">${r.building.legacy && !r.venue ? W('Historical', '历史示意') : r.venue ? W('Interior', '室内') : W('Classroom', '教室')}</span>${icon('next')}`;
     button.onclick = () => guideRoom(r.key);
     out.append(button);
   }
@@ -386,7 +391,7 @@ function guideLevel(to) {
 function guideOutside() {
   if (!inside) return;
   const b = world.building;
-  startRoute({ goal: nearEntrance(b), title: W('Exit to campus', '走出教学楼'), destination: 'EXIT' });
+  startRoute({ goal: nearEntrance(b), title: W('Exit to campus', '走出大楼'), destination: 'EXIT' });
 }
 function guidePoint(goal, to = '') {
   startRoute({ goal, to, title: W('Meeting point', '集合点') });
@@ -421,7 +426,7 @@ function welcomeAtRoom(room, actor, peer) {
   message(
     W('Inside ', '已进入 ') +
       classroomName(room) +
-      (room.building.legacy ? W(' · Historical model', ' · 历史示意') : ''),
+      (room.building.legacy && !room.venue ? W(' · Historical model', ' · 历史示意') : ''),
     4600,
   );
 }
@@ -431,6 +436,12 @@ function arrived() {
     trip.legs.shift();
     crossDoor(portal);
     stageRoute();
+    return;
+  }
+  if (trip.detail) {
+    const { detail } = trip;
+    stopTrip();
+    faceDetail(detail);
     return;
   }
   if (trip.seat) {

@@ -271,13 +271,15 @@ function buildTeachingScene(plan, kit) {
   host.add(shell);
   const art = interiorCraft(shell);
   const { group, box, sign, plaque, own } = art;
+  const subject = (r) => r.venue ? wt(r.venue.en, r.venue.zh) : r.number;
+  const floorName = plan.rooms.some(r => r.venue) ? wt('INTERIORS', '室内空间') : wt('TEACHING FLOOR', '教学楼层');
   const brass = '#e5b26b',
     navy = '#1d3443',
     cream = '#efe7d8',
     walnut = '#936341',
     oak = '#cb965f';
-  const stone = ['UC', 'CH', 'SF'].includes(b.code);
-  const modern = ['BA', 'MY', 'MP'].includes(b.code);
+  const stone = ['UC', 'CH', 'SF', 'HH', 'TC', 'KX', 'VC', 'SM', 'RB'].includes(b.code);
+  const modern = ['BA', 'MY', 'MP'].includes(b.code) || (b.venueOnly && !stone);
   const trim = stone ? '#76452f' : modern ? '#2c485b' : '#1a4748';
   const surface = stone ? '#d7c4a6' : modern ? '#e2e6e4' : '#eae5d9';
   const lum = own(new THREE.HemisphereLight('#fff5df', '#c3cfda', 1.03));
@@ -387,16 +389,16 @@ function buildTeachingScene(plan, kit) {
       c.fillText(b.name, 36, 62, w - 100);
       c.font = '500 30px system-ui';
       c.fillStyle = b.ink;
-      c.fillText('TEACHING FLOOR   /   0' + plan.level, 38, 125);
+      c.fillText(floorName + '   /   0' + plan.level, 38, 125);
       c.fillStyle = brass;
       c.fillRect(36, 165, w - 72, 6);
       const left = plan.rooms
         .filter((r) => r.slot.startsWith('L') || r.slot === 'A')
-        .map((r) => r.number)
+        .map(subject)
         .join('     ');
       const right = plan.rooms
         .filter((r) => r.slot.startsWith('R'))
-        .map((r) => r.number)
+        .map(subject)
         .join('     ');
       c.fillStyle = '#fff';
       c.font = 'bold 49px system-ui';
@@ -405,7 +407,7 @@ function buildTeachingScene(plan, kit) {
       c.font = 'bold 30px system-ui';
       c.fillStyle = b.ink;
       c.fillText(
-        plan.branch ? '↑    155   ·   157   ·   158    →' : b.floors.length > 1 ? 'LIFT    →' : 'CLASSROOMS    ↑',
+        plan.branch ? '↑    155   ·   157   ·   158    →' : b.floors.length > 1 ? 'LIFT    →' : wt('ROOMS    ↑', '室内空间    ↑'),
         36,
         h - 48,
       );
@@ -413,30 +415,7 @@ function buildTeachingScene(plan, kit) {
     0,
     832,
   );
-  const intro = group(5.25, 0, 0.144);
-  box(intro, b.colour, 0, 2.438, 0, 3.81, 2.295, 0.108);
-  sign(
-    intro,
-    0,
-    2.438,
-    0.075,
-    3.72,
-    2.2,
-    (c, w, h) => {
-      c.fillStyle = b.colour;
-      c.fillRect(0, 0, w, h);
-      c.textBaseline = 'middle';
-      c.font = 'bold 155px system-ui';
-      c.fillStyle = 'white';
-      c.fillText(b.code, 32, h * 0.43);
-      c.font = '600 33px system-ui';
-      c.fillStyle = b.ink;
-      c.fillText(b.field.toUpperCase(), 36, h * 0.819, w * 0.75);
-      facultyMark(c, b, w * 0.784, h * 0.441, w * 0.145, b.ink);
-    },
-    0,
-    698,
-  );
+  const featured = venueLobby(art, plan);
   function planter(x, z) {
     box(shell, navy, x, 0.325, z, 0.727, 0.65, 0.727);
     box(shell, '#a26a3c', x, 0.673, z, 0.769, 0.078, 0.769);
@@ -505,7 +484,7 @@ function buildTeachingScene(plan, kit) {
   const headers = group(0, 0, 0.342);
   box(headers, navy, 0, 3.685, 0, 4.908, 0.622, 0.138);
   for (const x of [-1.86, 1.86]) box(headers, navy, x, 4.287, 0, 0.044, 0.85, 0.044);
-  const titles = plan.rooms.map((r) => r.number);
+  const titles = plan.rooms.map(subject);
   const range = titles.length === 1 ? titles[0] : titles.slice().sort()[0] + ' – ' + titles.slice().sort().at(-1);
   sign(headers, 0, 3.676, 0.072, 4.8, 0.59, plaque('↑    ' + b.code + '   ' + range, null, b.colour));
   sign(
@@ -528,7 +507,7 @@ function buildTeachingScene(plan, kit) {
       0,
       4.5,
       1.55,
-      plaque(b.name.toUpperCase(), 'TEACHING FLOOR   /   0' + plan.level, b.colour),
+      plaque(b.name.toUpperCase(), floorName + '   /   0' + plan.level, b.colour),
     );
   }
 
@@ -586,7 +565,7 @@ function buildTeachingScene(plan, kit) {
     clocks.push(draw);
   }
   wallClock(shell, -5.25, 4.02, 0.16, 0.74);
-  const theatres = [],
+  const venues = [], theatres = [],
     screens = new Map();
   function annotate(room, node) {
     const code = classroomName(room);
@@ -667,6 +646,13 @@ function buildTeachingScene(plan, kit) {
   for (const room of plan.rooms) {
     const axis = group(room.x, 0, room.z, -room.yaw);
     art.doorway(axis, b, classroomName(room), b.field.toUpperCase());
+    if (room.venue) {
+      room.cameraBlocks = room.fixtures
+        .filter((item) => !['galleryBench', 'coffeeTable', 'exam', 'banquetBench', 'velvet', 'cinema'].includes(item.kind))
+        .map((item) => item.footprint);
+      venues.push({ room, axis, kit: null });
+      continue;
+    }
     const theatre = group(0, 0, 0, 0, axis);
     for (const [geometry, data] of kit) {
       const { matrices, material, name } = data;
@@ -721,7 +707,8 @@ function buildTeachingScene(plan, kit) {
   let boom = 3.6,
     prevY = 0,
     lastClockMin = -1;
-  function follow(p, view, dt, walkers) {
+  let lighting = '';
+  function follow(p, view, dt, walkers, weather) {
     const nowP = tor(Date.now());
     const mins = nowP.h * 60 + nowP.mi;
     if (mins !== lastClockMin) {
@@ -731,18 +718,55 @@ function buildTeachingScene(plan, kit) {
     const seated = p.seated;
     if (seated) p = seated;
     const inside = plan.roomAt(p);
+    const mood = inside?.venue ? weather + inside.key : 'hall';
+    if (mood !== lighting) {
+      lighting = mood;
+      const venue = !!inside?.venue;
+      const night = venue && weather === 'night', rain = venue && weather === 'rain';
+      const dusk = venue && weather === 'sunset';
+      const dark = ['ABSKY','INSCREEN','BTSTAGE','MPOPTICS'].includes(inside?.key);
+      lum.color.set(night ? '#c4cce3' : dark ? '#b0c8e5' : dusk ? '#ffd6b6' : '#fff5df');
+      lum.intensity = dark ? 0.54 : night ? 0.58 : dusk ? 0.74 : venue ? 0.87 : 1.03;
+      key.color.set(dusk ? '#ffae61' : night ? '#e3b591' : rain ? '#c6dcff' : '#fff2de');
+      key.intensity = dark ? 0.48 : night ? 0.59 : rain ? 0.7 : dusk ? 1.21 : 0.89;
+      rim.color.set(night ? '#889ddd' : '#fffcf3');
+      rim.intensity = dark ? 0.19 : night ? 0.26 : 0.32;
+      glow.intensity = night ? 1.02 : 0.51;
+    }
     if (inside) screens.get(inside.key)?.tick(Date.now() % 1800000);
     for (const { room, theatre } of theatres)
       theatre.visible = inside === room || (!inside && Math.hypot(room.x - p.x, room.z - p.z) < 19);
+    for (const entry of venues) {
+      const { room, axis } = entry;
+      const near = !inside && Math.hypot(room.x - p.x, room.z - p.z) < 8;
+      const visible = inside === room || near;
+      if (visible && !entry.kit) entry.kit = buildVenue(room, axis, weather);
+      if (entry.kit) {
+        entry.kit.root.visible = visible;
+        if (visible) entry.kit.tick(performance.now() * 0.001, weather);
+      }
+    }
     art.animate(walkers, dt);
     const yaw = view.yaw;
     const h = seated?.height ?? plan.elevation(p);
     prevY += (h - prevY) * (1 - Math.exp(-dt * 17));
-    const pitch = clamp(view.pitch, 0.04, 0.65);
+    const pitch = clamp(view.pitch, inside?.venue && view.first ? -0.96 : 0.04, inside?.venue ? 1.07 : 0.65);
     const dx = -Math.sin(yaw),
       dz = Math.cos(yaw);
     let available = clamp(view.zoom * 0.835, 2.8, 5.7);
-    for (let r = 0.08; r < available; r += 0.072) {
+    if (inside?.venue && !view.first) {
+      // Do not park the camera in a stack or display case. Also keep the
+      // view in front of the rear lintel when looking in from the threshold.
+      for (let r = 0.08; r < available; r += 0.09) {
+        const x = p.x + r * dx, z = p.z + r * dz;
+        if (inside.local({x, z}).d < 0.24 || inside.cameraBlocks.some((f) =>
+          x > f.x0 - 0.08 && x < f.x1 + 0.08 && z > f.z0 - 0.08 && z < f.z1 + 0.08)) {
+          available = Math.max(0, r - 0.19);
+          break;
+        }
+      }
+    }
+    for (let r = 0.08; !view.first && r < available; r += 0.072) {
       if (plan.wall(p.x + r * dx, p.z + r * dz)) {
         available = Math.max(0, r - 0.155);
         break;
@@ -765,13 +789,22 @@ function buildTeachingScene(plan, kit) {
       camera.lookAt(eyeTarget);
     }
     camera.updateMatrixWorld();
-    key.position.set(p.x + 3.2, 11.8, p.z + 4.2);
+    if (inside?.venue) {
+      const offset = inside.at(-7, weather === 'sunset' ? -3.8 : 3.2);
+      key.position.set(p.x + offset.x - inside.x, weather === 'sunset' ? 6.6 : 10.8, p.z + offset.z - inside.z);
+    } else key.position.set(p.x + 3.2, 11.8, p.z + 4.2);
     key.target.position.set(p.x, 0, p.z);
     glow.position.set(p.x, 3.89, p.z);
     return close;
   }
   function pickIndoor(r, p) {
     const dy = r.direction.y;
+    if (featured && p.z > 0 && r.direction.z < -0.001) {
+      const dist = (0.224 - r.origin.z) / r.direction.z;
+      const hit = ray.copy(r.direction).multiplyScalar(dist).add(r.origin);
+      if (dist > 0 && Math.abs(hit.x - 5.25) < 1.82 && Math.abs(hit.y - 2.439) < 1.12)
+        return { feature: featured };
+    }
     // A door sign or the middle of its moving leaf also selects the room.
     let best = Infinity,
       selected;
@@ -805,6 +838,7 @@ function buildTeachingScene(plan, kit) {
     screens,
     pick: pickIndoor,
     dispose() {
+      for (const entry of venues) entry.kit?.dispose();
       key.shadow.map?.dispose();
       art.dispose();
       host.clear();

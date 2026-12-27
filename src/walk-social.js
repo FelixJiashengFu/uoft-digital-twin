@@ -106,12 +106,13 @@ function sendGesture(key) {
   if (!$('#wToolsSheet').hidden) toggleSheet();
 }
 function currentClass() {
-  return inside ? world.roomAt(hero.p) : null;
+  const room = inside && world.roomAt(hero.p);
+  return room?.venue ? null : room || null;
 }
 function sitAs(actor, seat) {
   if (!actor) return;
   const room = school.rooms.get(seat?.room);
-  actor.p.seated = room ? seatPoint(room, seat.index) : null;
+  actor.p.seated = room && !room.venue ? seatPoint(room, seat.index) : null;
   if (room) actor.p.speed = 0;
 }
 function stand(announce = true) {
@@ -128,7 +129,7 @@ function seated(seat) {
     return;
   }
   const room = school.rooms.get(seat.room);
-  if (!room || room.space !== space || world.distance(hero.p, seatPoint(room, seat.index).aim) > 1.51) {
+  if (!room || room.venue || room.space !== space || world.distance(hero.p, seatPoint(room, seat.index).aim) > 1.51) {
     net?.send({ type: 'sit', index: -1 });
     return;
   }
@@ -236,7 +237,10 @@ function syncClassUi() {
   syncScreen();
   const room = currentClass(),
     seat = selfSeat();
-  $('#wClassTools').hidden = !room || !!(trip?.kind === 'guide' && trip.room) || !!trip?.seat;
+  const venue = inside && world.roomAt(hero.p)?.venue;
+  $('#wClassTools').hidden = !(room || venue) || !!(trip?.kind === 'guide' && trip.room) || !!trip?.seat || !!(venue && trip && trip.kind !== 'peer');
+  $('#wSeat').hidden = $('#wScreen').hidden = !room;
+  $('#wInspect').hidden = $('#wInteriors').hidden = !venue;
   if (room) {
     const title = seat ? W('Stand up', '起身') + ' · ' + seatLabel(seat.index) : W('Choose seat', '选座');
     if ($('#wSeat span').textContent !== title) {
@@ -460,9 +464,9 @@ function refreshSeason() {
   }
   const note = together
     ? host
-      ? W('As host, your choice sets the weather for this room.', '你是房主，选择后会同步到所有人的室外场景。')
-      : W('The room host chooses the outdoor scene.', '室外场景由房主选择，同伴会看到相同天气。')
-    : W('This changes only your outdoor view.', '只改变你看到的室外场景。');
+      ? W('As host, your choice sets the weather for this room.', '你是房主，天气会同步到室外和特色空间。')
+      : W('The room host sets the campus weather.', '房主选择天气，室内外同步显示。')
+    : W('Changes your campus weather and room lighting.', '改变你看到的校园天气和特色空间的光线。');
   put('wSeasonInfo', note);
 }
 function weatherEvent(m) {

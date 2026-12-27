@@ -1,5 +1,16 @@
 // Indoor & outdoor searches share this parser. An unrecognised classroom
 // remains a classroom query: don't silently claim success at the building.
+function searchVenue(input) {
+  const key = input.toUpperCase().replace(/[\s\-_.:]+/g, '');
+  if (Object.hasOwn(teachingData.venues, key)) return key;
+  if (key.length < 3 && !/[\u4e00-\u9fff]/.test(input)) return;
+  const matches = Object.keys(teachingData.venues).filter((id) => {
+    const v = teachingData.venues[id];
+    const named = [v.en, v.zh, id.slice(0, 2) + ' ' + v.en, id.slice(0, 2) + ' ' + v.zh];
+    return named.some((s) => normalizeSearch(s).replace(/\s/g, '') === key.toLowerCase());
+  });
+  if (matches.length === 1) return matches[0];
+}
 function teachingQuery(value) {
   const cleaned = normalizeSearch(value)
     .replace(
@@ -9,6 +20,8 @@ function teachingQuery(value) {
     .replace(/(?:教室|讲堂|号|[!?.？。！])+$/, '')
     .trim();
   const code = cleaned.toUpperCase().replace(/[\s\-_.:]+/g, '');
+  const venue = searchVenue(cleaned);
+  if (venue) return { code: venue.slice(0, 2), key: venue };
   const match = code.match(/^([A-Z]{2})(\d{1,5}[A-Z]?|HALL)$/);
   if (match && roomBuildings[match[1]]) return { code: match[1], key: code };
   const room = cleaned.match(/^(?:化学楼|化学实验楼|拉什米勒(?:化学实验楼)?|lash miller|chemistry)\s*(\d{1,4})$/);
@@ -20,7 +33,7 @@ function roomFromText(query) {
   if (!part) return null;
   const b = teachingData.buildings.find((v) => v.code === part.code);
   const number = b?.floors.flatMap((f) => Object.values(f.rooms)).find((n) => roomKey(b.code, n) === part.key);
-  return number ? { key: part.key, label: b.code + ' ' + number, id: b.id, legacy: b.legacy } : null;
+  return number ? { ...part, label: roomTitle(b.code, number), id: b.id, legacy: b.legacy && !teachingData.venues[part.key], venue: teachingData.venues[part.key] } : null;
 }
 function spaceLabel(floor, point, locale = wt) {
   if (!floor) return locale('Outdoors', '校园室外');
@@ -53,8 +66,14 @@ function indoorMap(canvas, plan, p, peers, route, guide, options = {}) {
   }
   plan.areas.forEach((a) => rect(a, '#fffdf7'));
   for (const r of plan.rooms) rect(r.box, r.key === options.target ? '#a4e4d3' : '#d5e2eb');
-  for (const a of plan.blocks)
-    rect(a, a.kind === 'bank' ? '#8da6bd' : a.kind === 'planter' ? '#679375' : '#ae9377');
+  const furnishings = {
+    bank:'#8da6bd', cinema:'#7a6680', velvet:'#975353', bleachers:'#4778a3', rinkSide:'#4778a3',
+    garden:'#71986e', planter:'#679375', tree:'#518360', fountain:'#4589a7', pier:'#796553',
+    column:'#7e8a92', shelves:'#866141', vitrine:'#967849', labIsland:'#468482', hood:'#468482',
+    computer:'#406b88', terminals:'#406b88', server:'#435b78', stageSet:'#884259', concert:'#884259',
+    organ:'#884259', chalk:'#396450', flywheel:'#b7623e', engine:'#b7623e',
+  };
+  for (const a of plan.blocks) rect(a, furnishings[a.kind] || '#ae9377');
   plan.walls.forEach((a) => rect(a, '#334e64', big ? 0.13 : 0.205));
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -77,18 +96,19 @@ function indoorMap(canvas, plan, p, peers, route, guide, options = {}) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold ' + font + 'px system-ui,sans-serif';
-    const r = ctx.measureText(text).width * 0.5 + 4;
+    const max = big ? Math.max(42, scale * 13) : 60;
+    const r = Math.min(ctx.measureText(text).width, max) * 0.5 + 4;
     ctx.fillStyle = bg;
     ctx.beginPath();
     ctx.roundRect(x - r, y - font * 0.746, r * 2, font * 1.49, 4);
     ctx.fill();
     ctx.fillStyle = 'white';
-    ctx.fillText(text, x, y);
+    ctx.fillText(text, x, y, max);
   }
   for (const r of plan.rooms) {
     const normalised = r.at(0, big ? 8.3 : 5.9);
     label(
-      big && scale > 5 ? classroomName(r) : r.number,
+      r.venue ? (big && scale > 5 ? wt(r.venue.en, r.venue.zh) : r.number) : big && scale > 5 ? classroomName(r) : r.number,
       normalised,
       r.key === options.target ? '#0c695d' : '#264765',
     );
@@ -145,14 +165,14 @@ function indoorSheet(school, floor, guide, guideFloor, leave, showCampus) {
   function configure() {
     const b = current.building;
     $('#wFloorTitle').textContent = b.name;
-    $('#wFloorNote').textContent = b.legacy
+    $('#wFloorNote').textContent = b.legacy && current.rooms.some((r) => !r.venue)
       ? wt(
           'Historical model • Before renovation. Not for on-site directions.',
           '改建前的历史示意场景，仅供游戏探索。',
         )
       : wt(
-          'Illustrative interior • Room locations and entrances are unverified.',
-          '室内示意场景，教室位置和实际入口未经核实。',
+          'Illustrative interior • Virtual floors and entrances are unverified.',
+          '游戏内楼层和入口为示意，请勿用于实地导航。',
         );
     levels.replaceChildren();
     for (const f of b.floors) {

@@ -11,6 +11,9 @@
     "qa:rooms": "node tools/indoor-test.mjs --squad --reconnect && node tools/indoor-test.mjs --lift && node tools/connection-test.mjs && node tools/voice-test.mjs",
     "qa:soak": "node tools/room-soak.mjs",
     "qa:touch": "node tools/touch-test.mjs zh && node tools/touch-test.mjs en",
+    "qa:venue-room": "node tools/venue-room-test.mjs",
+    "qa:venues": "node tools/venue-test.mjs",
+    "previews": "node tools/venue-previews.mjs",
     "qa:classrooms": "node tools/classrooms-test.mjs",
     "shots": "node tools/shots.mjs"
   },
