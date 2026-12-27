@@ -35,6 +35,13 @@ for (const b of data.buildings) {
 	}
 }
 
+export const catalogue = {
+	buildings: entries.size,
+	floors: levels.size,
+	rooms: classrooms.size,
+	venues: Object.keys(data.venues).length,
+};
+
 export function inBounds(space: string, x: number, z: number) {
 	return space === ""
 		? Math.abs(x) <= 826.8 && Math.abs(z) <= 944.4
@@ -76,7 +83,7 @@ export function roomAt(p: Location) {
 		const u = -(p.x - r.x) * r.fz + (p.z - r.z) * r.fx;
 		const d = (p.x - r.x) * r.fx + (p.z - r.z) * r.fz;
 		if (d >= 0 && d <= 16.5 && Math.abs(u) < 7) {
-			return { key, u, d };
+			return { key, u, d, theatre: !Object.hasOwn(data.venues, key) };
 		}
 	}
 	return undefined;
@@ -85,6 +92,7 @@ export function canSit(p: Location, seat: Seat) {
 	const at = roomAt(p);
 	return (
 		at &&
+		at.theatre &&
 		at.key === seat.room &&
 		Number.isInteger(seat.index) &&
 		seat.index >= 0 &&
