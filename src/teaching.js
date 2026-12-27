@@ -4,7 +4,11 @@
 const teachingData = __TEACHING_DATA__;
 const floorKey = (code, level = 1) => code + ':' + level;
 const roomKey = (code, number) => code + String(number).toUpperCase();
-const classroomName = (room) => room.building.code + ' ' + room.number;
+function roomTitle(code, number, locale = wt) {
+  const venue = teachingData.venues[roomKey(code, number)];
+  return code + (venue ? ' · ' + locale(venue.en, venue.zh) : ' ' + number);
+}
+const classroomName = (room) => roomTitle(room.building.code, room.number);
 const teachingPoint = (a) => ({ x: a[0], z: a[1] });
 const zoneOf = (p) => p?.space || '';
 const theatreDepth = 16.5;
@@ -21,10 +25,12 @@ function teachingDirectory(outside, data = teachingData) {
     const [x, z, nx, nz] = b.front;
     b.door = { x: x + 2.3 * nx, z: z + 2.3 * nz };
     b.yaw = Math.atan2(-nx, nz);
+    b.venueOnly = b.floors.every((f) =>
+      Object.values(f.rooms).every((n) => Object.hasOwn(data.venues, roomKey(b.code, n))));
     buildings.set(b.code, b);
     for (const f of b.floors) {
       const space = floorKey(b.code, f.level);
-      const floor = teachingFloor(b, f, space, outside);
+      const floor = teachingFloor(b, f, space, outside, data.venues);
       floors.set(space, floor);
       floor.rooms.forEach((r) => rooms.set(r.key, r));
     }
@@ -82,7 +88,7 @@ function teachingDirectory(outside, data = teachingData) {
   }
   return { buildings, rooms, floors, entry, exit, lift, landing, worldFor, portal, legs };
 }
-function teachingFloor(building, floor, space, outside) {
+function teachingFloor(building, floor, space, outside, venues) {
   const point = (x, z) => ({ x, z });
   const rect = (x0, z0, x1, z1) => ({
     x0: Math.min(x0, x1),
@@ -151,11 +157,22 @@ function teachingFloor(building, floor, space, outside) {
     };
     rooms.push(room);
     areas.push(room.box);
-    // A central aisle and two side aisles stay walkable all the way to the
-    // lecturer's desk. The outer banks are modelled in data/theatre.glb.
-    for (const s of [-1, 1]) blocks.push({ ...bounds(1.27 * s, 4.6, 5.39 * s, 12.05), kind: 'bank' });
-    blocks.push({ ...bounds(-4.45, 13.7, -2.25, 14.72), kind: 'desk' });
-    blocks.push({ ...bounds(-6.97, 15.8, 6.97, 16.5), kind: 'stage' });
+    room.venue = venues[room.key];
+    if (room.venue) {
+      room.fixtures = venuePlan(room.key);
+      for (const item of room.fixtures) {
+        const { x, d, w, l, turn, kind } = item;
+        const [u, v] = turn % 2 ? [l / 2, w / 2] : [w / 2, l / 2];
+        const footprint = { ...bounds(x - u, d - v, x + u, d + v), kind };
+        blocks.push(footprint);
+        item.footprint = footprint;
+      }
+    } else {
+      // The tiered banks and stage match the original Blender theatre.
+      for (const s of [-1, 1]) blocks.push({ ...bounds(1.27 * s, 4.6, 5.39 * s, 12.05), kind: 'bank' });
+      blocks.push({ ...bounds(-4.45, 13.7, -2.25, 14.72), kind: 'desk' });
+      blocks.push({ ...bounds(-6.97, 15.8, 6.97, 16.5), kind: 'stage' });
+    }
     for (const s of [-1, 1]) {
       walls.push(bounds(7 * s, 0, 7 * s, theatreDepth));
       walls.push(bounds(1.45 * s, 0, 7 * s, 0));
@@ -199,7 +216,7 @@ function teachingFloor(building, floor, space, outside) {
   }
   function elevation(p) {
     const room = roomAt(p);
-    if (!room) return 0;
+    if (!room || room.venue) return 0;
     const d = room.local(p).d;
     const row = Math.max(0, Math.min(8, Math.floor((d - 4.3) / 0.94) + 1));
     return -0.155 * row;
