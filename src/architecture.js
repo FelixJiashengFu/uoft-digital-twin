@@ -643,7 +643,7 @@ function theatreFinish(art, b, node) {
     const ring = art.own(new THREE.RingGeometry(1.19, 3.28, 56));
     const mesh = new THREE.Mesh(
       ring,
-      art.own(new THREE.MeshBasicMaterial({ color: '#fff2cf', side: THREE.DoubleSide })),
+      art.own(new THREE.MeshBasicMaterial({ color: '#83acbe', side: THREE.DoubleSide })),
     );
     mesh.rotation.x = Math.PI / 2;
     ceiling.add(mesh);
@@ -675,7 +675,7 @@ function theatreFinish(art, b, node) {
       }
       box(node, b.colour, s * 5.19, 2.765, -15.96, 3.335, 1.647, 0.127);
       for (const k of [-1, 1]) box(node, gold, s * 5.19 + k * 1.622, 2.766, -15.87, 0.072, 1.75, 0.099);
-    } else if (science) {
+    } else if (science && b.code==='ES') {
       // A ring motif in chemistry and luminous traces in physics.
       for (let j = -2; j <= 2; j++) {
         const x = j * 2.946;
@@ -709,7 +709,7 @@ function theatreFinish(art, b, node) {
             );
         }
       }
-    } else {
+    } else if(!['LM','MP','BA','SS','GB','MY'].includes(b.code)) {
       for (let j = 0; j < 57; j++) {
         const x = (j - 28) * 0.277,
           h = 1.04 + 1.51 * Math.pow(Math.sin(j * 0.287), 2);

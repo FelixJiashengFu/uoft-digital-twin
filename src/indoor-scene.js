@@ -345,10 +345,9 @@ function buildTeachingScene(plan, kit) {
     }
   }
   for (const a of plan.areas.slice(0, plan.branch ? 3 : 2)) paving(a);
-  for (const [index, a] of plan.walls.entries()) {
-    // Theatre side and front walls are supplied by the native Blender set.
-    const theatrePart = index >= 5 && index < 5 + plan.rooms.length * 5;
-    if (theatrePart && ![1, 3].includes((index - 5) % 5)) continue;
+  for (const a of plan.walls) {
+    // The room kit supplies its sides and far wall, including smaller foyer wings.
+    if (a.inRoom) continue;
     const w = a.x1 - a.x0,
       d = a.z1 - a.z0,
       wide = w > d,
@@ -392,22 +391,18 @@ function buildTeachingScene(plan, kit) {
       c.fillText(floorName + '   /   0' + plan.level, 38, 125);
       c.fillStyle = brass;
       c.fillRect(36, 165, w - 72, 6);
-      const left = plan.rooms
-        .filter((r) => r.slot.startsWith('L') || r.slot === 'A')
-        .map(subject)
-        .join('     ');
-      const right = plan.rooms
-        .filter((r) => r.slot.startsWith('R'))
-        .map(subject)
-        .join('     ');
+      const arrows = ['←','↑','→'];
+      const paths = arrows.map((arrow,i)=>{
+        const rooms=plan.rooms.filter(r=>['LW','AT','R'][i].includes(r.slot[0]));
+        return rooms.length ? arrow+'    '+rooms.map(subject).join('    ·    ') : '';
+      }).filter(Boolean);
       c.fillStyle = '#fff';
-      c.font = 'bold 49px system-ui';
-      if (left) c.fillText((plan.axial ? '↑    ' : '←    ') + left, 36, 242, w - 58);
-      if (right) c.fillText('→    ' + right, 36, 328, w - 58);
+      c.font = 'bold '+(paths.length>2?41:48)+'px system-ui';
+      paths.forEach((line,i)=>c.fillText(line,36,paths.length>2?210+i*61:235+i*83,w-72));
       c.font = 'bold 30px system-ui';
       c.fillStyle = b.ink;
       c.fillText(
-        plan.branch ? '↑    155   ·   157   ·   158    →' : b.floors.length > 1 ? 'LIFT    →' : wt('ROOMS    ↑', '室内空间    ↑'),
+        plan.branch ? '↑    155   ·   157   ·   158    →' : b.floors.length > 1 ? wt('LIFT    →','电梯    →') : wt('ROOMS    ↑', '室内空间    ↑'),
         36,
         h - 48,
       );
@@ -484,7 +479,7 @@ function buildTeachingScene(plan, kit) {
   const headers = group(0, 0, 0.342);
   box(headers, navy, 0, 3.685, 0, 4.908, 0.622, 0.138);
   for (const x of [-1.86, 1.86]) box(headers, navy, x, 4.287, 0, 0.044, 0.85, 0.044);
-  const titles = plan.rooms.map(subject);
+  const titles = plan.rooms.filter((r) => r.slot !== 'W').map(subject);
   const range = titles.length === 1 ? titles[0] : titles.slice().sort()[0] + ' – ' + titles.slice().sort().at(-1);
   sign(headers, 0, 3.676, 0.072, 4.8, 0.59, plaque('↑    ' + b.code + '   ' + range, null, b.colour));
   sign(
@@ -499,7 +494,7 @@ function buildTeachingScene(plan, kit) {
   );
   if (plan.branch) {
     sign(group(0, 0, -37.81), 0, 2.485, 0, 4.1, 0.8, plaque('155   ·   157   ·   158    →', null, b.colour));
-  } else if (!plan.axial) {
+  } else if (!plan.axial && !plan.rooms.some((r) => r.slot === 'T')) {
     sign(
       group(0, 0, -plan.end + 0.179),
       0,
@@ -512,6 +507,7 @@ function buildTeachingScene(plan, kit) {
   }
 
   facultyHall(art, b, plan, shell);
+  corridorTrim(art,b,plan,shell);
   // Real-time Toronto analog wall clocks (lobby + every lecture hall), synced via live tor().
   const clocks = [];
   function wallClock(host, x, y, z, diameter = 0.72) {
@@ -645,7 +641,7 @@ function buildTeachingScene(plan, kit) {
   }
   for (const room of plan.rooms) {
     const axis = group(room.x, 0, room.z, -room.yaw);
-    art.doorway(axis, b, classroomName(room), b.field.toUpperCase());
+    art.doorway(axis, b, classroomName(room), room.venue ? wt(room.venue.zh,room.venue.en) : b.field.toUpperCase());
     if (room.venue) {
       room.cameraBlocks = room.fixtures
         .filter((item) => !['galleryBench', 'coffeeTable', 'exam', 'banquetBench', 'velvet', 'cinema'].includes(item.kind))
@@ -659,16 +655,7 @@ function buildTeachingScene(plan, kit) {
       const m = own(material.clone());
       if (name.startsWith('Textile')) {
         // Preserve the woven highlights while giving each school a palette.
-        const colour =
-          {
-            UC: '#ac3848',
-            SS: '#bc453d',
-            CH: '#992e43',
-            LM: '#277790',
-            SF: '#3b65bd',
-            BA: '#3864a5',
-            ES: '#458756',
-          }[b.code] || b.colour;
+        const colour = classroomTone(b,room);
         const grey = own(geometry.clone());
         const attr = grey.getAttribute('color');
         for (let k = 0; k < attr.count; k++) {
@@ -698,6 +685,7 @@ function buildTeachingScene(plan, kit) {
     }
     annotate(room, theatre);
     theatreFinish(art, b, theatre);
+    classroomTrim(art,b,theatre,room);
     wallClock(theatre, 0, 3.84, -15.96, 0.68);
     theatres.push({ room, theatre });
   }

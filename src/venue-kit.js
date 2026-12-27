@@ -15,7 +15,7 @@ function venueKit(room, initialWeather) {
     assets.add(asset);
     return asset;
   };
-  const finishMaterial = venueFinish(own);
+  const finishMaterial = venueFinish(own, room.width, room.depth);
   const matrix = new THREE.Matrix4(),
     temp = new THREE.Object3D();
   const v = (a) => new THREE.Vector3(...a);
@@ -278,8 +278,18 @@ function venueKit(room, initialWeather) {
     },
     dispose() {
       root.removeFromParent();
-      for (const asset of assets) asset.dispose();
+      for (const asset of assets) {
+        asset.dispose();
+        // Release the CPU backing store as well as the WebGL texture. A
+        // long tour can otherwise leave a full floor of canvases pending GC.
+        if (asset.isCanvasTexture) asset.image.width = asset.image.height = 0;
+      }
       assets.clear();
+      materials.clear();
+      shapes.clear();
+      animations.length = seasonal.length = 0;
+      textures.clear();
+      root.clear();
     },
   };
 }
@@ -288,16 +298,21 @@ function venueKit(room, initialWeather) {
 // should not allocate the floor textures or geometry of an unseen room.
 function buildVenue(room, axis, weather) {
   const kit = venueKit(room, weather);
-  const style = venueStyle(room.key);
-  venueShell(kit, style);
+  const style = room.venue.layout ? galleryStyle(room.venue.skin) : venueStyle(room.key);
+  if (room.venue.layout) galleryShell(kit, style);
+  else venueShell(kit, style);
+  galleryDetails(kit, style);
   for (const item of room.fixtures) {
     const g = kit.group(kit.root, item.x, 0, -item.d, (item.turn * Math.PI) / 2);
-    if (venueFurniture(kit, g, item, style)) continue;
-    if (venueStage(kit, g, item, style)) continue;
-    if (venueWorkshop(kit, g, item, style)) continue;
-    if (venueEngineering(kit, g, item, style)) continue;
-    if (venueExhibition(kit, g, item, style)) continue;
-    if (venueLife(kit, g, item, style)) continue;
+    if (item.scale) g.scale.setScalar(item.scale);
+    const model = item.scale ? { ...item, w: item.w / item.scale, l: item.l / item.scale } : item;
+    if (room.venue.layout && galleryFixture(kit, g, model, style)) continue;
+    if (venueFurniture(kit, g, model, style)) continue;
+    if (venueStage(kit, g, model, style)) continue;
+    if (venueWorkshop(kit, g, model, style)) continue;
+    if (venueEngineering(kit, g, model, style)) continue;
+    if (venueExhibition(kit, g, model, style)) continue;
+    if (venueLife(kit, g, model, style)) continue;
     throw new Error('Unknown interior fixture ' + item.kind);
   }
   kit.finish();

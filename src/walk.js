@@ -254,6 +254,7 @@ const campusWalk = (() => {
     savedFocus = document.activeElement;
     const id = ++generation;
     opening = id;
+    guidedVisits=!!classroom&&!instant;
     pending = meta[mi]?.cp && anchors[mi] ? mi : -1;
     $('#walkBtn').setAttribute('aria-busy', 'true');
     try {
@@ -387,7 +388,7 @@ const campusWalk = (() => {
     stopTrip();
     toggleSheet();
     if (!changeSpace(room.space, room.goal, room.yaw, false)) return;
-    Object.assign(rig.view, { first: !!room.venue, pitch: room.venue ? 0.067 : 0.155 });
+    Object.assign(rig.view, { first: true, pitch: venueEntryPitch(room) });
     $('#wEye').setAttribute('aria-pressed', String(rig.view.first));
     turnHold = now + 3000;
     $('#wHints').classList.add('gone');
@@ -395,9 +396,12 @@ const campusWalk = (() => {
   }
   function restore() {
     const q = new URLSearchParams(location.search);
-    if (q.get('interiors') === '1' && !invited) { browseInteriors(); return; }
+    if (q.get('interiors') === '1' && !invited) {
+      browseInteriors(q.get('building')?.toUpperCase(), q.get('floor'));
+      return;
+    }
     const visit = q.get('visit')?.toUpperCase();
-    if (visit && Object.hasOwn(teachingData.venues, visit) && !invited) {
+    if (visit && venueEntries.some((e) => e.key === visit) && !invited) {
       enter(-1, visit, visit.slice(0, 2), true);
       return;
     }
@@ -1043,6 +1047,7 @@ const campusWalk = (() => {
     bindPhotos();
     on('wExit', leave);
     on('wInteriors', browseInteriors);
+    on('wNextInterior', () => stepInterior());
     on('wOpenInteriors', browseInteriors);
     on('wInspect', () => inspectVenue(0));
     on('wFocusDone', endInspection);
@@ -1281,6 +1286,8 @@ const campusWalk = (() => {
       toggleSheet('wChat');
     } else if (!e.repeat && e.code === 'KeyI') browseInteriors();
     else if (!e.repeat && e.code === 'KeyN') inspectVenue(0);
+    else if (!e.repeat && e.code === 'BracketRight') stepInterior(1);
+    else if (!e.repeat && e.code === 'BracketLeft') stepInterior(-1);
     else if (!e.repeat && e.code === 'KeyG') greet();
     else if (!e.repeat && e.code === 'KeyM') toggleSheet(inside ? 'wFloorSheet' : 'wAtlas');
     else if (!e.repeat && e.code === 'KeyF') useDoor();
@@ -1499,6 +1506,7 @@ const campusWalk = (() => {
       seat: selfSeat()?.index,
       firstPerson: rig.view.first,
       detail: focusRoom ? focusIndex : null,
+      detailCount: focusRoom ? (focusRoom.views || venueViews[focusRoom.key]).length : 0,
       detailZoom: focusRoom ? detailZoom : null,
       venue: inside && world.roomAt(hero.p)?.venue ? world.roomAt(hero.p).key : null,
       weather: rig.weather,
@@ -1545,6 +1553,7 @@ const campusWalk = (() => {
   on('interiorsBtn', browseInteriors);
   return {
     enter,
+    browseInteriors,
     restore,
     frame,
     resize,

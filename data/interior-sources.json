@@ -1,0 +1,756 @@
+{
+  "LM": {
+    "study": [
+      "Vertical grey stone bands, brushed double doors, dark entrance mats and older beige lecture seating.",
+      "竖纹灰石、金属双门、深色门垫和旧教室的米色座椅。"
+    ],
+    "scope": [
+      "The magnet, crystal and molecular exhibits are invented teaching displays. The lecture-room numbering predates renovation.",
+      "谱仪、晶格和分子模型为教学主题创作，讲堂采用改建前的编号。"
+    ],
+    "sources": [
+      {
+        "label": "ClassFind / LM 162",
+        "url": "https://www.classfind.com/toronto/room/LM162",
+        "count": 2
+      },
+      {
+        "label": "ClassFind / LM 159",
+        "url": "https://www.classfind.com/toronto/room/LM159",
+        "count": 1
+      },
+      {
+        "label": "ClassFind / LM 157",
+        "url": "https://www.classfind.com/toronto/room/LM157",
+        "count": 1
+      },
+      {
+        "label": "Nayuki on Flickr",
+        "url": "https://www.flickr.com/photos/nayukim/3826773005",
+        "count": 1
+      }
+    ]
+  },
+  "BA": {
+    "study": [
+      "A retained buff-brick elevation, tall columns and skylit passage inside the building.",
+      "中庭保留的黄砖立面、高柱和带天窗的通道。"
+    ],
+    "scope": [
+      "Computing and robotics rooms use imagined student projects.",
+      "计算机和机器人工位按学生活动设计。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Campus Planning",
+        "url": "https://updc.utoronto.ca/project/bahen-centre/",
+        "count": 1
+      },
+      {
+        "label": "Terri Meyer Boake",
+        "url": "https://www.tboake.com/sustain_casestudies/bahen_gallery.html",
+        "count": 2
+      }
+    ]
+  },
+  "SS": {
+    "study": [
+      "Bright shared worktables, a timber ceiling, grey corridors and ochre double doors.",
+      "白色共享桌、木格栅顶、灰色走廊和赭黄色双门。"
+    ],
+    "scope": [
+      "Seminar and language rooms use illustrative furniture plans.",
+      "研讨和语言教室采用示意布置。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Campus Tour",
+        "url": "https://future.utoronto.ca/virtual-campus-tour",
+        "count": 1
+      },
+      {
+        "label": "ClassFind / SS 1070",
+        "url": "https://www.classfind.com/toronto/room/SS1070",
+        "count": 1
+      },
+      {
+        "label": "ClassFind / SS 2111",
+        "url": "https://www.classfind.com/toronto/room/SS2111",
+        "count": 1
+      },
+      {
+        "label": "ClassFind / SS 2102",
+        "url": "https://www.classfind.com/toronto/room/SS2102",
+        "count": 2
+      }
+    ]
+  },
+  "MP": {
+    "study": [
+      "Translucent red and orange partitions, concrete coffers and open group work areas.",
+      "橙红半透明隔断、方格混凝土顶和小组学习区。"
+    ],
+    "scope": [
+      "The wave and pendulum displays are illustrative teaching models.",
+      "波动台与摆锤为主题展件。"
+    ],
+    "sources": [
+      {
+        "label": "Gow Hastings Architects",
+        "url": "https://gowhastings.com/projects/university-of-toronto-mclennan-physics-laboratories",
+        "count": 8
+      }
+    ]
+  },
+  "UC": {
+    "study": [
+      "An elevated book gallery, timber trusses, arched windows and a blue rose window.",
+      "挑空书廊、木桁架、圆拱高窗和蓝色圆花窗。"
+    ],
+    "scope": [
+      "The archive, study and council room layouts are interpretive.",
+      "档案室、自习室和议事厅按用途创作。"
+    ],
+    "sources": [
+      {
+        "label": "ERA Architects",
+        "url": "https://www.eraarch.ca/2022/university-college-revitalization-and-accessibility/",
+        "count": 2
+      }
+    ]
+  },
+  "MY": {
+    "study": [
+      "Overlapping concrete stairs with close-spaced wood facing and an open engineering test floor.",
+      "交错的混凝土楼梯、密排木饰面和开敞的工程演示区。"
+    ],
+    "scope": [
+      "Early construction views inform the stair. The flight display and terrace planting are original.",
+      "楼梯参照施工期照片，飞行展示和露台植物为创作。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Engineering News",
+        "url": "https://news.engineering.utoronto.ca/myhal-centre-in-the-words-of-the-architects/",
+        "count": 3
+      }
+    ]
+  },
+  "ES": {
+    "study": [
+      "Greenhouse framing, tropical foliage and the red wall around the entrance.",
+      "温室玻璃骨架、热带植物和入口红墙。"
+    ],
+    "scope": [
+      "The lily pool, sample stands and globe are interpretive exhibits.",
+      "睡莲池、样品架和地球剖面为主题展陈。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Greenhouse",
+        "url": "https://greenhouse.utoronto.ca/",
+        "count": 2
+      },
+      {
+        "label": "ClassFind",
+        "url": "https://www.classfind.com/toronto/room/ES1050",
+        "count": 2
+      }
+    ]
+  },
+  "GB": {
+    "study": [
+      "Red worktops, task lighting, tiled corridors and large structural load frames.",
+      "红色操作台、工作照明、瓷砖走廊与大型结构试验框架。"
+    ],
+    "scope": [
+      "The flume and instruments are simplified display objects.",
+      "长水槽和仪器为简化陈列模型。"
+    ],
+    "sources": [
+      {
+        "label": "Engineering Science",
+        "url": "https://orientation.engsci.utoronto.ca/galbraith-building/",
+        "count": 3
+      },
+      {
+        "label": "Civil and Mineral Engineering",
+        "url": "https://civmin.utoronto.ca/home/our-research/facilities/structural-testing-facility/",
+        "count": 3
+      },
+      {
+        "label": "ClassFind",
+        "url": "https://www.classfind.com/toronto/room/GB304",
+        "count": 2
+      }
+    ]
+  },
+  "SF": {
+    "study": [
+      "The Pit’s russet tile, café, overhead concourse, curved timber library and blue seats.",
+      "下沉休息区的红棕地砖、咖啡柜台、上层回廊、弧形木书架和蓝色排椅。"
+    ],
+    "scope": [
+      "The machinery collection is an imagined heritage exhibition.",
+      "机械收藏室为创作的工程历史展。"
+    ],
+    "sources": [
+      {
+        "label": "Engineering Science",
+        "url": "https://orientation.engsci.utoronto.ca/sandford-fleming-building/",
+        "count": 5
+      },
+      {
+        "label": "U of T Libraries",
+        "url": "https://library.utoronto.ca/library/engineering",
+        "count": 1
+      }
+    ]
+  },
+  "CH": {
+    "study": [
+      "Cream arches, pale blue dome ribs, balcony tiers, blue stage backdrop and dark organ towers.",
+      "浅色拱券、蓝色穹顶、弧形楼座、蓝色舞台背景与深木风琴塔。"
+    ],
+    "scope": [
+      "The gallery and auditorium are separate vignettes. The playable lecture room uses the standard seating grid.",
+      "管风琴展廊和圆厅分开展示，互动讲堂采用统一座位网格。"
+    ],
+    "sources": [
+      {
+        "label": "U of T News / Building",
+        "url": "https://www.utoronto.ca/news/convocation-hall-close-u-t-carpenters-share-iconic-building-s-quirks",
+        "count": 1
+      },
+      {
+        "label": "AVNetwork",
+        "url": "https://www.avnetwork.com/news/renkus-heinz-modernizes-sound-at-torontos-convocation-hall",
+        "count": 1
+      },
+      {
+        "label": "U of T Facilities",
+        "url": "https://www.fs.utoronto.ca/news/celebrating-197-years-four-ways-fs-preserves-campus-charm/",
+        "count": 1
+      },
+      {
+        "label": "Musique et orgues",
+        "url": "https://www.musiqueorguequebec.ca/orgues/canada/torontoutch1.html",
+        "count": 1
+      },
+      {
+        "label": "U of T News / Organ",
+        "url": "https://www.utoronto.ca/news/man-behind-music-u-t-s-official-organist-retires-after-45-years",
+        "count": 1
+      }
+    ]
+  },
+  "RL": {
+    "study": [
+      "Warm maple partitions, amber seating, task lamps, concrete piers and a triangular ceiling grid.",
+      "浅枫木隔板、橙棕座椅、桌灯、混凝土柱和三角格构顶。"
+    ],
+    "scope": [
+      "Separate studies draw on the reading room, the Common and electronic classroom.",
+      "阅览室、公共学习区和电子教室的特征分开展示。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Student Life",
+        "url": "https://blogs.studentlife.utoronto.ca/innovationhub/conversations-with-our-partners-at-robarts-library-revitalizing-the-iconic-fourth-floor-reading-room/",
+        "count": 1
+      },
+      {
+        "label": "Azure",
+        "url": "https://www.azuremagazine.com/article/superkul-updates-torontos-brutalist-robarts-library-with-a-cozy-reading-room/",
+        "count": 2
+      },
+      {
+        "label": "Atkar",
+        "url": "https://www.atkar-na.com/project-portfolio/university-of-toronto-robarts-library",
+        "count": 2
+      },
+      {
+        "label": "Clarissa Bonet Studio",
+        "url": "https://www.clarissabonetstudio.com/projects/robarts-library-reading-room-university-of-toronto-sperkul",
+        "count": 1
+      },
+      {
+        "label": "U of T Libraries / Electronic Classroom",
+        "url": "https://library.utoronto.ca/space/robarts-library/robarts-library-electronic-classroom",
+        "count": 1
+      },
+      {
+        "label": "U of T Libraries / Robarts Common",
+        "url": "https://library.utoronto.ca/space/robarts/robarts-common",
+        "count": 1
+      },
+      {
+        "label": "U of T Libraries / PJRC",
+        "url": "https://library.utoronto.ca/space/robarts/pjrc-study-space",
+        "count": 1
+      }
+    ]
+  },
+  "HH": {
+    "study": [
+      "Leaded vertical window bays, high timber roofs, panelled walls, folding chairs and a curved library desk.",
+      "竖向铅条窗、高木屋架、护墙板、折椅与弧形服务台。"
+    ],
+    "scope": [
+      "Event photographs show different furniture arrangements. The gallery artwork and print studio are original.",
+      "活动照片体现不同布置，画廊作品和印刷工坊为创作。"
+    ],
+    "sources": [
+      {
+        "label": "Hart House / East Common Room",
+        "url": "https://harthouse.ca/spaces/venues/east-common-room",
+        "count": 1
+      },
+      {
+        "label": "Hart House / Great Hall",
+        "url": "https://harthouse.ca/spaces/venue/great-hall",
+        "count": 2
+      },
+      {
+        "label": "Hart House / Debates Room",
+        "url": "https://harthouse.ca/spaces/venue/debates-room",
+        "count": 1
+      },
+      {
+        "label": "Hart House / Event layouts",
+        "url": "https://harthouse.ca/weddings/",
+        "count": 2
+      },
+      {
+        "label": "Hart House / Library",
+        "url": "https://harthouse.ca/spaces/venue/hart-house-library",
+        "count": 1
+      }
+    ]
+  },
+  "RB": {
+    "study": [
+      "Dark stacked book galleries, exposed piers and warm vertical lights.",
+      "深色多层藏书廊、外露立柱和竖向暖灯。"
+    ],
+    "scope": [
+      "Manuscripts, type drawers and book conservation equipment are invented illustrations.",
+      "手稿、字模和装帧设备为原创示意。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Student Life",
+        "url": "https://blogs.studentlife.utoronto.ca/lifeatuoft/2018/01/30/fisher/",
+        "count": 3
+      }
+    ]
+  },
+  "SM": {
+    "study": [
+      "Arched clerestory windows, a band of framed portraits, dark pillars and linear reading lights.",
+      "高处拱窗、连续肖像画框、深色柱子与条形阅读灯。"
+    ],
+    "scope": [
+      "The portraits are fictional. The study layouts combine cues from several rooms.",
+      "人物肖像为虚构，学习区综合多间阅览室的特征。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Libraries / Lower Quiet Study",
+        "url": "https://library.utoronto.ca/space/gerstein-science-information-centre/lower-quiet-study-room",
+        "count": 1
+      },
+      {
+        "label": "U of T Libraries / Reading Room",
+        "url": "https://library.utoronto.ca/space/gerstein-science-information-centre/reading-room",
+        "count": 1
+      },
+      {
+        "label": "U of T Libraries / Morrison Pavilion",
+        "url": "https://library.utoronto.ca/space/gerstein-science-information-centre/morrison-pavilion",
+        "count": 2
+      },
+      {
+        "label": "U of T Libraries / Lower Reference",
+        "url": "https://library.utoronto.ca/space/gerstein-library/lower-reference-room-gerstein-library",
+        "count": 1
+      }
+    ]
+  },
+  "DA": {
+    "study": [
+      "Brick hall, arched windows, periodicals, a bright folded roof and pale timber lockers.",
+      "砖墙大厅、拱窗、期刊架、明亮折板顶与浅木储物柜。"
+    ],
+    "scope": [
+      "The white stair and the historic library are separate models. Design projects are fictional.",
+      "白色楼梯和历史阅览厅分别建模，建筑作业为虚构。"
+    ],
+    "sources": [
+      {
+        "label": "ERA Architects",
+        "url": "https://www.eraarch.ca/projects/1-spadina-crescent/",
+        "count": 3
+      },
+      {
+        "label": "Daniels Faculty / Conservation",
+        "url": "https://www.daniels.utoronto.ca/news/thu-mar-7-2019-12am/daniels-building-receives-ontario-heritage-award-conservation",
+        "count": 1
+      },
+      {
+        "label": "Daniels Faculty / One Spadina",
+        "url": "https://www.daniels.utoronto.ca/news/mon-oct-30-2017-12am/canadian-architects-cover-story-one-spadina-highlights-daniels-buildings",
+        "count": 1
+      }
+    ]
+  },
+  "EJ": {
+    "study": [
+      "A recital shell, side organ, suspended stage lights and concert harp.",
+      "演奏厅反声板、侧面管风琴、悬挂舞台灯与演奏竖琴。"
+    ],
+    "scope": [
+      "Recording controls, score shelves and rehearsal layouts are illustrative.",
+      "录音控制台、乐谱架与排练布置为示意。"
+    ],
+    "sources": [
+      {
+        "label": "Faculty of Music",
+        "url": "https://music.utoronto.ca/about/what-we-offer/facility-venue-information",
+        "count": 2
+      }
+    ]
+  },
+  "GO": {
+    "study": [
+      "Blue seating above the wood court and tall diagonal white braces beside the fitness floor.",
+      "木地板篮球场上方的蓝色看台与训练区窗前的白色斜撑。"
+    ],
+    "scope": [
+      "Equipment positions and the scoreboard are fictional.",
+      "器械位置与比分为虚构。"
+    ],
+    "sources": [
+      {
+        "label": "Kinesiology and Physical Education / Strength and Conditioning Centre",
+        "url": "https://kpe.utoronto.ca/facility/goldring-centre-high-performance-sport/gc-strength-conditioning-centre",
+        "count": 1
+      },
+      {
+        "label": "Kinesiology and Physical Education / Field House",
+        "url": "https://kpe.utoronto.ca/facility/goldring-centre-high-performance-sport/kimel-family-field-house",
+        "count": 1
+      },
+      {
+        "label": "U of T Campus Planning",
+        "url": "https://updc.utoronto.ca/project/goldring-centre-for-high-performance-sport/",
+        "count": 2
+      }
+    ]
+  },
+  "TC": {
+    "study": [
+      "A high central chapel window, pale stone, dark oak, a large tapestry and gilded ornament.",
+      "礼拜堂高窗、浅色石材、深色橡木、大挂毯和鎏金装饰。"
+    ],
+    "scope": [
+      "The tapestry is an original woodland design. It does not reproduce the historical artwork.",
+      "餐厅挂毯采用原创林地图案，历史织物的内容未复刻。"
+    ],
+    "sources": [
+      {
+        "label": "Kim Marfil",
+        "url": "https://kimmarfil.ca/blogs/journal/trinity-college-chapel-wedding-kendrell-liana",
+        "count": 2
+      }
+    ]
+  },
+  "LW": {
+    "study": [
+      "Curved white balconies, a large split stone wall, pendant globes and a timber ceiling.",
+      "白色弧形挑廊、劈面石墙、球形吊灯与木顶。"
+    ],
+    "scope": [
+      "Court and negotiation furniture follow the use of the rooms.",
+      "法庭和谈判室家具按用途设计。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Campus Planning",
+        "url": "https://updc.utoronto.ca/project/jackman-law-building/",
+        "count": 3
+      },
+      {
+        "label": "Hariri Pontarini Architects",
+        "url": "https://www.hariripontarini.com/projects/jackman-law-building",
+        "count": 1
+      }
+    ]
+  },
+  "RT": {
+    "study": [
+      "Pink stair screens against grey concrete, glazed study terraces and a historic meeting room.",
+      "灰混凝土衬托的粉色楼梯栏板、玻璃学习平台与历史会议室。"
+    ],
+    "scope": [
+      "The trading screens show synthetic graphics.",
+      "交易屏幕为模拟图案。"
+    ],
+    "sources": [
+      {
+        "label": "Rotman",
+        "url": "https://rotman.utoronto.ca/the-rotman-experience/student-life/campus-and-facilities/",
+        "count": 2
+      },
+      {
+        "label": "KPMB Architects",
+        "url": "https://www.kpmb.com/project/the-joseph-l-rotman-school-of-management-expansion-university-of-toronto/",
+        "count": 5
+      }
+    ]
+  },
+  "AB": {
+    "study": [
+      "Green stair rails, light coloured walls and dark red armchairs near the hall.",
+      "门厅的绿色金属扶手、浅色墙面和暗红扶手椅。"
+    ],
+    "scope": [
+      "The planetarium, lunar model and telescopes are imagined exhibits. The photographs document the hall only.",
+      "照片只用于门厅。星象厅、月球模型和望远镜是创作展品。"
+    ],
+    "sources": [
+      {
+        "label": "ClassFind",
+        "url": "https://www.classfind.com/toronto/room/AB107",
+        "count": 4
+      }
+    ]
+  },
+  "KX": {
+    "study": [
+      "Stone ribs, green painted organ pipes, purple chairs, oak doorways and framed photographs.",
+      "石质拱肋、绿色风琴管、紫色阅览椅、橡木门和照片墙。"
+    ],
+    "scope": [
+      "Chapel, stair and reading areas are composed independently.",
+      "礼拜堂、楼梯和阅览区分别构图。"
+    ],
+    "sources": [
+      {
+        "label": "Knox College / The building",
+        "url": "https://knox.utoronto.ca/building/",
+        "count": 4
+      },
+      {
+        "label": "Knox College / Caven Library",
+        "url": "https://knox.utoronto.ca/caven-library/",
+        "count": 1
+      }
+    ]
+  },
+  "MS": {
+    "study": [
+      "Square concrete light boxes in the historical lobby and table games in the student lounge.",
+      "老门厅的混凝土方灯箱与学生休息室的桌上游戏。"
+    ],
+    "scope": [
+      "The exhibition instruments are decorative teaching props.",
+      "展柜中的仪器为教学场景道具。"
+    ],
+    "sources": [
+      {
+        "label": "Temerty Medicine",
+        "url": "https://temertymedicine.utoronto.ca/news/new-student-lounge-now-open",
+        "count": 1
+      },
+      {
+        "label": "Toronto Society of Architects",
+        "url": "https://torontosocietyofarchitects.ca/buildings/medical-sciences-building-university-of-toronto/",
+        "count": 1
+      }
+    ]
+  },
+  "EX": {
+    "study": [
+      "Rows of individual desks, round white piers, a planted wall and sculpted timber slats.",
+      "单人桌阵列、白色圆柱、绿植墙和曲面木格栅。"
+    ],
+    "scope": [
+      "Game room capacity and desk positions are illustrative.",
+      "房间容量和桌位均为游戏设定。"
+    ],
+    "sources": [
+      {
+        "label": "Engineering Science",
+        "url": "https://orientation.engsci.utoronto.ca/exam-centre/",
+        "count": 2
+      },
+      {
+        "label": "Montgomery Sisam Architects",
+        "url": "https://www.montgomerysisam.com/project/university-of-toronto-exam-centre/",
+        "count": 4
+      }
+    ]
+  },
+  "FI": {
+    "study": [
+      "A continuous timber stair ribbon, blackboards, a seminar room, library and dining area.",
+      "连续木色旋梯、黑板、研讨教室、图书室和餐区。"
+    ],
+    "scope": [
+      "The geometry exhibition and mathematical diagrams are original.",
+      "几何展品和数学图示为原创。"
+    ],
+    "sources": [
+      {
+        "label": "Fields Institute",
+        "url": "https://www.fields.utoronto.ca/resources/fields-institute-facilities",
+        "count": 7
+      }
+    ]
+  },
+  "PB": {
+    "study": [
+      "Pale suspended pods, horizontal seams, glazed walkways, narrow door lights and curved writing tables.",
+      "浅色悬舱外壳、水平接缝、玻璃连桥、门上窄窗和弧形桌面。"
+    ],
+    "scope": [
+      "The bridge, pod and floor below are separate viewpoints. Coloured night lighting is interpretive.",
+      "连桥、舱内和中庭为独立场景，夜间彩光为艺术化处理。"
+    ],
+    "sources": [
+      {
+        "label": "Mary Ann Sullivan / Bluffton University",
+        "url": "https://homepages.bluffton.edu/~sullivanm/canada/toronto/foster/pharm.html",
+        "count": 4
+      },
+      {
+        "label": "U of T Student Life",
+        "url": "https://blogs.studentlife.utoronto.ca/lifeatuoft/2015/10/12/a-phriendly-hello/",
+        "count": 1
+      }
+    ]
+  },
+  "SU": {
+    "study": [
+      "Low lounge seating, charging compartments and tall dark lockers.",
+      "低矮休息座、充电格和深色储物柜。"
+    ],
+    "scope": [
+      "Games, café and podcast studio are imaginative campus-life scenes.",
+      "游戏室、咖啡馆与播客室为校园生活主题创作。"
+    ],
+    "sources": [
+      {
+        "label": "U of T Student Life",
+        "url": "https://blogs.studentlife.utoronto.ca/lifeatuoft/2021/10/08/my-experience-visiting-the-utsu-student-commons-%F0%9F%93%9A/",
+        "count": 3
+      }
+    ]
+  },
+  "VC": {
+    "study": [
+      "Gilded floral capitals, timber acoustic fins, a light plaster ceiling and stained glass.",
+      "鎏金花叶柱头、木质声学格栅、浅色灰泥顶和彩窗。"
+    ],
+    "scope": [
+      "The chapel informs the palette of the other Victoria College scenes.",
+      "其余房间借鉴礼拜堂的材质和配色。"
+    ],
+    "sources": [
+      {
+        "label": "Victoria University",
+        "url": "https://vicu.utoronto.ca/news/victoria-chapel-reopens-a-beloved-space-reimagined",
+        "count": 4
+      }
+    ]
+  },
+  "BT": {
+    "study": [
+      "Curving red seating, a perimeter balcony, overhead lighting bars and a dark auditorium ceiling.",
+      "红色弧形排椅、环廊、吊挂灯架和深色观众厅顶。"
+    ],
+    "scope": [
+      "Projection, green room and costume spaces are illustrative extensions.",
+      "放映间、候场室和服装室为主题延伸。"
+    ],
+    "sources": [
+      {
+        "label": "Doors Open Ontario",
+        "url": "https://www.doorsopenontario.on.ca/toronto/isabel-bader-theatre",
+        "count": 1
+      },
+      {
+        "label": "Victoria University",
+        "url": "https://www.vicu.utoronto.ca/hospitality-services/hold-an-event/meeting-spaces/isabel-bader-theatre",
+        "count": 3
+      }
+    ]
+  },
+  "IN": {
+    "study": [
+      "Curved glass blocks, brick and an open café counter.",
+      "弧形玻璃砖墙、砖面与开放式咖啡柜台。"
+    ],
+    "scope": [
+      "The cinema and editing suite are original interpretations.",
+      "放映厅和剪辑室为艺术化创作。"
+    ],
+    "sources": [
+      {
+        "label": "UrbanToronto",
+        "url": "https://urbantoronto.ca/forum/threads/toronto-u-of-t-innis-college-expansion-17-6m-4s-u-of-t-montgomery-sisam.31353/",
+        "count": 1
+      },
+      {
+        "label": "ClassFind / IN 312",
+        "url": "https://www.classfind.com/toronto/room/IN312",
+        "count": 1
+      },
+      {
+        "label": "ClassFind / IN 313",
+        "url": "https://www.classfind.com/toronto/room/IN313",
+        "count": 1
+      }
+    ]
+  },
+  "VA": {
+    "study": [
+      "Dark steel roof trusses, arena lights, an elevated scoreboard and rink boards.",
+      "深色钢桁架屋顶、冰场照明、悬挂记分牌和围板。"
+    ],
+    "scope": [
+      "The arena informed the ice surface. Locker and training areas are interpretive.",
+      "冰面参考场馆照片，更衣和训练区按用途创作。"
+    ],
+    "sources": [
+      {
+        "label": "Kinesiology and Physical Education",
+        "url": "https://kpe.utoronto.ca/facility/varsity-centre-arena/varsity-arena-ice-rink",
+        "count": 1
+      }
+    ]
+  },
+  "PR": {
+    "study": [
+      "A red stair behind glass, circular acoustic panels, pale soffits and desks beside windows.",
+      "玻璃后的红色楼梯、圆形吸声板、亮白顶面和临窗书桌。"
+    ],
+    "scope": [
+      "Historic and renovated views are combined in a virtual floor sequence.",
+      "历史影像和翻新后的空间被组合成虚拟楼层。"
+    ],
+    "sources": [
+      {
+        "label": "Toronto Society of Architects",
+        "url": "https://torontosocietyofarchitects.ca/buildings/e-j-pratt-library-victoria-university-university-of-toronto/",
+        "count": 5
+      },
+      {
+        "label": "Studio KSA",
+        "url": "https://www.studioksa.ca/portfolio-2/ej-pratt",
+        "count": 2
+      }
+    ]
+  }
+}

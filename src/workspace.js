@@ -203,8 +203,9 @@ function buildingActions(mi) {
   const interior=teachingData.buildings.find(b=>b.id===meta[mi].id);
   const classrooms=interior?`<div class="model-rooms">
     <p>${interior.legacy?wt('From entrance • pre-renovation model','从门口出发 · 改建前历史示意'):wt('From entrance • illustrated interiors','从门口出发 · 室内示意')}</p>
-    <div>${interior.floors.flatMap(f=>Object.values(f.rooms).map(n=>
-      `<button type="button" data-class-in="${mi}" data-class-key="${roomKey(interior.code,n)}" data-entry="${interior.code}">${esc(roomTitle(interior.code,n))}</button>`)).join('')}</div>
+    <button class="model-browse" type="button" data-inside="${interior.code}">${icon('interiors')}${wt('Browse all floors','查看各楼层与房间')}${icon('next')}</button>
+    ${interior.floors.map(f=>`<section><strong>${f.level}${wt('F',' 楼')}</strong><div>${Object.values(f.rooms).map(n=>
+      `<button type="button" data-class-in="${mi}" data-class-key="${roomKey(interior.code,n)}" data-entry="${interior.code}">${esc(roomTitle(interior.code,n))}</button>`).join('')}</div></section>`).join('')}
     </div>`:'';
   return `<div class="action-row"><button class="btn primary" data-action="paths" type="button">${icon('path')}${tr('pathFrom')}</button><button class="btn" data-action="compare" type="button">${icon('compare')}${tr('compare')}</button></div>
     <div class="action-row"><button class="btn walk-here" type="button" data-walk-to="${mi}">${icon('walk')}${tr('walkTo')}</button></div>${classrooms}`;
@@ -229,6 +230,8 @@ for (const name of ['paths', 'compare']) $('#' + name + 'Btn').addEventListener(
 panelBody.addEventListener('click', (e) => {
   const walk = e.target.closest('[data-walk-to]');
   if (walk) { campusWalk.enter(+walk.dataset.walkTo); return; }
+  const interior = e.target.closest('[data-inside]');
+  if (interior) { campusWalk.browseInteriors(interior.dataset.inside); return; }
   const classroom = e.target.closest('[data-class-in]');
   if (classroom) {
     const {classIn,classKey,entry} = classroom.dataset;

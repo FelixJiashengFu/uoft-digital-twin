@@ -13,6 +13,7 @@
     "qa:touch": "node tools/touch-test.mjs zh && node tools/touch-test.mjs en",
     "qa:venue-room": "node tools/venue-room-test.mjs",
     "qa:venues": "node tools/venue-test.mjs",
+    "qa:directory": "node tools/directory-test.mjs",
     "previews": "node tools/venue-previews.mjs",
     "qa:classrooms": "node tools/classrooms-test.mjs",
     "shots": "node tools/shots.mjs"

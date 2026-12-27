@@ -58,15 +58,7 @@ function heritageRoof(k, style) {
     }
     for (const x of [-3.9, 0, 3.9]) chandelier(x, 6.33, -8.26, 0.66);
   } else if (roof === 'rotunda') {
-    const drum = group(root, 0, h - 2.03, -8.67);
-    for (const r of [1.2, 4.77, 6.57]) ring(drum, metal, 0, 1.79 - r * 0.279, 0, r, 0.119, undefined, 'shell');
-    for (let j = 0; j < 32; j++) {
-      const t = (j * pi) / 16,
-        x = Math.cos(t),
-        z = Math.sin(t);
-      beam(drum, wood, [x * 1.23, 1.5, z * 1.23], [x * 6.61, -0.09, z * 6.61], 0.13, 0.149, 'shell');
-    }
-    chandelier(0, 5.58, -8.67, 1.65);
+    convocationCeiling(k, 14, h, 16.5);
   } else if (roof === 'vault' || roof === 'court') {
     const court = roof === 'court',
       span = court ? 4.91 : 4.4;
@@ -187,7 +179,7 @@ function modernRoof(k, style) {
     const span = roof === 'arena' ? 1.22 : 0.64;
     for (let j = 0; j < 5; j++) {
       const z = -1.69 - j * 3.24;
-      const c = roof === 'arena' ? '#c2cdd0' : '#72858a';
+      const c = k.room.key === 'VAICE' ? '#36404e' : roof === 'arena' ? '#c2cdd0' : '#72858a';
       for (const y of [h - 0.21, h - span - 0.21]) slab(0, y, z, 13.97, 0.16, 0.17, c);
       for (let t = 0; t < 12; t++) {
         const at = (i) => [(-6 + i) * 1.15, h - 0.21 - (i % 2) * span, z];
@@ -230,27 +222,17 @@ function modernRoof(k, style) {
           'shell',
         );
   } else if (roof === 'pods') {
-    for (const s of [-1, 1]) {
-      const g = group(root, s * 2.79, s > 0 ? 7.97 : 5.98, s > 0 ? -11.47 : -8.04, s * 0.23);
-      ball(g, s > 0 ? '#437aca' : '#ae5786', 0, 0, 0, 2.61, 1.75, 3.94, 'metal');
-      for (let j = 0; j < 13; j++) {
-        const a = (Math.PI * 2 * j) / 13;
-        const x = Math.cos(a) * 2.11,
-          z = Math.sin(a) * 3.14;
-        post(g, '#a9bbbd', x, 0.77, z, 0.035, h - g.position.y - 0.79, 'shell');
-      }
-      const band = k.object(
-        g,
-        new THREE.TorusGeometry(1, 0.014, 6, 64),
-        new THREE.MeshBasicMaterial({ color: s > 0 ? '#a9efff' : '#ffc3e8' }),
-        0,
-        -0.19,
-        0,
-        [pi / 2, 0, 0],
-      );
-      band.scale.set(2.607, 3.94, 1);
+    pharmacyAtrium(k, style);
+    return;
+  }
+  if (roof === 'disks') {
+    for (const x of [-4.61, 0, 4.61]) {
+      slab(x, h - 0.24, -8.25, 3.976, 0.37, 16.5, '#303744');
+      for (const s of [-1, 1])
+        for (let i = 0; i < 8; i++)
+          post(root, '#ecece5', x + s * 0.963, h - 0.547, -1.19 - i * 2.012, 0.923, 0.148, 'shell', 1, 32);
+      for (let j = 0; j < 7; j++) lit(x, h - 0.76, -2.156 - j * 2.012, 3.417, 0.108);
     }
-    for (let j = 0; j < 7; j++) lit(j * 1.94 - 5.82, h - 0.17, -8.25, 1.72, 16.5, '#d6eeff');
     return;
   }
   if (roof === 'cinema' || roof === 'theatre') {

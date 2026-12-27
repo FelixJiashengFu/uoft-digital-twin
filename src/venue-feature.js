@@ -54,6 +54,14 @@ function venueFeature(k, style, front) {
         box(front, '#3165a0', s * (1.922 + 1.093 * j), 1.244, 0.254, 1.03, 2.354, 0.072, null, 'shell');
     }
     if (ice) {
+      const mount = group(k.root, 0, 5.568, -8.821);
+      box(mount, '#172433', 0, 0, 0, 3.479, 1.696, 3.479, null, 'shell');
+      for (let j = 0; j < 4; j++) {
+        const side = group(mount, 0, 0, 0, (j * Math.PI) / 2);
+        panel(side, board, 0, 0, 1.744, 3.326, 1.213);
+        box(side, '#f6e5bd', 0, 0.72, 1.741, 3.422, 0.061, 0.065, null, 'lit');
+        post(side, '#19262d', 1.45, 0.795, 1.45, 0.034, h - 6.364, 'shell');
+      }
       box(front, '#f6f4e9', 0, 0.546, 0.328, 13.602, 1.085, 0.123);
       box(front, '#bd3d32', 0, 1.1, 0.331, 13.62, 0.061, 0.127);
     }
@@ -205,8 +213,17 @@ function venueFeature(k, style, front) {
         venuePrint(k, host, landscapeArt(k, (i + 1) % 3), 0, 2.47, 0.111, 3.61, 2.42, edge);
       }
   }
+  if (key === 'HHGREAT') {
+    hartWindows(k, front, style);
+    return;
+  }
+  if (key === 'TCFEAST') {
+    trinityHanging(k, front, style);
+    return;
+  }
   if (key === 'SMQUIET' || key === 'VCLOUNGE') {
-    venueDial(k, front, 0, 4.18, 0.22, 0.917, metal);
+    if (key === 'SMQUIET') gersteinFrieze(k, front, style);
+    venueDial(k, front, 0, key === 'SMQUIET' ? 5.126 : 4.18, 0.342, 0.917, metal);
     for (const s of sides) {
       for (const x of [2.63, 4.97]) {
         const g = group(front, s * x, 0, 0.099);
@@ -218,13 +235,12 @@ function venueFeature(k, style, front) {
     }
     return;
   }
-  if (['HHGREAT', 'TCFEAST', 'UCARCH', 'KXCOURT'].includes(key)) {
+  if (['UCARCH', 'KXCOURT'].includes(key)) {
     const y = h * 0.583;
-    venueRose(k, front, 0, y, 0.23, key === 'HHGREAT' ? 2.136 : 1.72);
+    venueRose(k, front, 0, y, 0.23, 1.72);
     for (const s of sides) {
       const x = s * 4.56;
-      if (key === 'TCFEAST') venuePrint(k, front, landscapeArt(k, s > 0 ? 2 : 0), x, 3.97, 0.21, 3.52, 3.78);
-      else {
+      {
         panel(front, venueLeadedGlass(k, true), x, 3.67, 0.148, 2.144, 3.81);
         venueArch(k, front, x, 5.56, 0.173, 1.112, 0.222, 0.209);
         for (const t of sides) box(front, wood, x + 1.128 * t, 3.67, 0.141, 0.112, 3.97, 0.231, null, 'shell');

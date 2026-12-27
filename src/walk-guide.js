@@ -420,7 +420,7 @@ function welcomeAtRoom(room, actor, peer) {
   if (!peer) {
     hero.p.yaw = room.yaw;
     rig.view.yaw = room.yaw;
-    rig.view.pitch = 0.158;
+    rig.view.pitch = rig.view.first ? venueEntryPitch(room) : 0.158;
     turnHold = now + 8200;
   }
   message(

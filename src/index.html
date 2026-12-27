@@ -2289,6 +2289,9 @@ let searchIdx = [];
 const normalizeSearch = (s) => s.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f'’·.]/g, '').replace(/[-\s]+/g, ' ').trim();
 // Stable OSM references. A known room opens its full virtual route.
+/* @include gallery-objects.js */
+/* @include gallery-plan.js */
+/* @include gallery-views.js */
 /* @include venue-plan.js */
 /* @include teaching.js */
 const roomBuildings = {
@@ -2651,6 +2654,24 @@ $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh
 /* @include lecture.js */
 /* @include architecture.js */
 /* @include venue-finish.js */
+/* @include gallery-signatures.js */
+/* @include gallery-details.js */
+/* @include gallery-finishes.js */
+/* @include gallery-shell.js */
+/* @include gallery-roofs.js */
+/* @include gallery-backdrops.js */
+/* @include gallery-landmarks.js */
+/* @include gallery-stairs.js */
+/* @include gallery-halls.js */
+/* @include gallery-furniture.js */
+/* @include gallery-collections.js */
+/* @include gallery-prints.js */
+/* @include gallery-science.js */
+/* @include gallery-engineering.js */
+/* @include gallery-media.js */
+/* @include gallery-garden.js */
+/* @include gallery-sport.js */
+/* @include gallery-craft.js */
 /* @include venue-kit.js */
 /* @include venue-glass.js */
 /* @include venue-surfaces.js */
@@ -2665,6 +2686,7 @@ $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh
 /* @include venue-life.js */
 /* @include venue-feature.js */
 /* @include venue-lobby.js */
+/* @include lecture-details.js */
 /* @include indoor-scene.js */
 /* @include indoor-plan.js */
 /* @include walk-actors.js */

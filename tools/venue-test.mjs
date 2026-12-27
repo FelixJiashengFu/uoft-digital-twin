@@ -27,6 +27,8 @@ const state = () => p.evaluate(() => window.twin.walk());
 const graphics = () => p.evaluate(() => window.twin.graphics());
 const shot = (id) => p.screenshot({ path: 'qa/' + id + '.jpg', quality: 91 });
 const choose = async (key) => {
+  const building = key.slice(0, 2);
+  if ((await p.inputValue('#ivBuilding')) !== building) await p.selectOption('#ivBuilding', building);
   await p.click('[data-visit="' + key + '"]');
   await p.waitForFunction((key) => window.twin?.walk().classroom === key, key);
   await p.waitForSelector('#wInspect:visible');
@@ -42,12 +44,16 @@ try {
   assert.equal(await p.locator('[data-visit]').count(), 38);
   await p.click('[data-group="read"]');
   await p.fill('#ivFind', 'Robarts');
-  assert.equal(await p.locator('[data-visit]').count(), 2);
+  assert.equal(
+    await p.locator('[data-visit]').count(),
+    Object.keys(data.venues).filter((k) => k.startsWith('RL') && data.venues[k].group === 'read').length,
+  );
   await p.fill('#ivFind', '9999999');
   assert.equal(await p.locator('[data-visit]').count(), 0);
   await p.fill('#ivFind', '');
   await p.click('[data-group="featured"]');
   const stats = [];
+  let views = 0;
   for (const [i, key] of keys.entries()) {
     if (i) await p.click('#wInteriors');
     await choose(key);
@@ -61,7 +67,10 @@ try {
     stats.push(sample);
     assert(sample.calls < 400 && sample.triangles > 3000 && sample.triangles < 950000, key + ' geometry budget');
     await p.click('#wInspect');
-    for (const j of [0, 1]) {
+    const count = (await state()).detailCount;
+    assert(count >= 2);
+    views += count;
+    for (let j = 0; j < count; j++) {
       if (j) await p.keyboard.press('ArrowRight');
       await p.waitForFunction((i) => window.twin.walk().detail === i, j);
       const detail = await state();
@@ -110,7 +119,7 @@ try {
     'PASS gallery filters,',
     keys.length,
     'interiors,',
-    keys.length * 2,
+    views,
     'viewpoints, floor map, offline isolation and graphics cleanup',
   );
 } catch (e) {

@@ -12,15 +12,18 @@ function searchVenue(input) {
   if (matches.length === 1) return matches[0];
 }
 function teachingQuery(value) {
-  const cleaned = normalizeSearch(value)
+  const requested = normalizeSearch(value)
     .replace(
       /^(?:请)?(?:带我|领我|陪我|我想|导航)?(?:去|到|前往|前往教室|进入)\s*|^(?:please )?(?:take me to|walk me to|guide me to|go to|directions to|room) (?:the )?/,
       '',
     )
-    .replace(/(?:教室|讲堂|号|[!?.？。！])+$/, '')
+    .replace(/[!?.？。！]+$/, '')
+    .trim();
+  // Some actual labels end with 教室 or 讲堂. Prefer the complete title.
+  const cleaned = requested.replace(/(?:教室|讲堂|号)+$/, '')
     .trim();
   const code = cleaned.toUpperCase().replace(/[\s\-_.:]+/g, '');
-  const venue = searchVenue(cleaned);
+  const venue = searchVenue(requested) || (requested!==cleaned && searchVenue(cleaned));
   if (venue) return { code: venue.slice(0, 2), key: venue };
   const match = code.match(/^([A-Z]{2})(\d{1,5}[A-Z]?|HALL)$/);
   if (match && roomBuildings[match[1]]) return { code: match[1], key: code };
@@ -106,7 +109,7 @@ function indoorMap(canvas, plan, p, peers, route, guide, options = {}) {
     ctx.fillText(text, x, y, max);
   }
   for (const r of plan.rooms) {
-    const normalised = r.at(0, big ? 8.3 : 5.9);
+    const normalised = r.at(0, big ? r.depth / 2 : Math.min(r.depth / 2, 5.9));
     label(
       r.venue ? (big && scale > 5 ? wt(r.venue.en, r.venue.zh) : r.number) : big && scale > 5 ? classroomName(r) : r.number,
       normalised,
@@ -164,7 +167,7 @@ function indoorSheet(school, floor, guide, guideFloor, leave, showCampus) {
     canvas = $('#wFloorPlan');
   function configure() {
     const b = current.building;
-    $('#wFloorTitle').textContent = b.name;
+    $('#wFloorTitle').textContent = b.code+' · '+wt(b.name,b.zh||b.name);
     $('#wFloorNote').textContent = b.legacy && current.rooms.some((r) => !r.venue)
       ? wt(
           'Historical model • Before renovation. Not for on-site directions.',
@@ -178,7 +181,14 @@ function indoorSheet(school, floor, guide, guideFloor, leave, showCampus) {
     for (const f of b.floors) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = f.level + wt('F', ' 楼') + (f.level === floor.level ? wt(' · here', ' · 当前') : '');
+      btn.textContent = f.level + wt('F', ' 楼');
+      if (f.level === floor.level) {
+        const here=document.createElement('span');
+        here.className='w-here';
+        here.textContent=wt('Here','当前');
+        btn.setAttribute('aria-current','location');
+        btn.append(here);
+      }
       const badge = document.createElement('small');
       badge.dataset.countFloor = floorKey(b.code, f.level);
       badge.hidden = true;

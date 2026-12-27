@@ -64,6 +64,38 @@ try {
   await host.click('[data-weather="night"]');
   await peer.waitForFunction(() => window.twin.walk().weather === 'night');
   await peer.screenshot({ path: 'qa/reading-both.jpg', quality: 90 });
+  // Traverse the new west wing, the upper lift stop and the room at the
+  // end of the centre aisle. A separate client must see the same floor.
+  async function reunion(key, level) {
+    for (const p of pages) {
+      await p.waitForFunction(
+        ({ key, level }) => {
+          const s = window.twin.walk();
+          return (
+            s.connection === 'online' &&
+            s.open &&
+            s.venue === key &&
+            s.floor === level &&
+            s.peers[0]?.space === 'RL:' + level &&
+            !s.speed
+          );
+        },
+        { key, level },
+        { timeout: 62000 },
+      );
+      assert(await p.isHidden('#wSeat'));
+    }
+    console.log('PASS shared visit', key, 'at RL:' + level);
+  }
+  await host.click('#wNextInterior');
+  await reunion('RLBOOTHS', 4);
+  await host.click('#wNextInterior');
+  await reunion('RLSTACKS', 5);
+  await host.click('#wInteriors');
+  await host.click('#ivFloors [data-level="3"]');
+  await host.click('[data-visit=RLGROUP]');
+  await reunion('RLGROUP', 3);
+  await peer.screenshot({ path: 'qa/study-group-both.jpg', quality: 90 });
   await host.click('#wRadar');
   await host.locator('#wLevels button').first().click();
   await host.click('[data-room=RLCOMMONS]');
