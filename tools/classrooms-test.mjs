@@ -76,7 +76,12 @@ try {
       assert.equal(state.trip, null);
       checked.push(key);
       console.log('PASS', key, 'on', level);
-      if (j === 0) {
+      if (data.venues[key]) {
+        assert.equal(state.venue, key);
+        await p.waitForSelector('#wInspect:visible');
+        assert(await p.isHidden('#wSeat') && await p.isHidden('#wScreen'));
+        if (j === 0) await shot(building.code + '-arrival');
+      } else if (j === 0) {
         await p.click('#wScreen');
         await p.click('[data-slide="1"]');
         await p.keyboard.press('Escape');
@@ -104,7 +109,8 @@ try {
     if (failures.length) throw Error(failures.join(', '));
   }
   assert.equal(new Set(checked).size, checked.length);
-  if (buildings.length === 10) assert.equal(checked.length, 38);
+  assert.equal(checked.length, buildings.reduce((n, b) =>
+    n + b.floors.reduce((m, f) => m + Object.keys(f.rooms).length, 0), 0));
   if (counts.length > 1) {
     assert(counts.at(-1).textures <= counts[0].textures + 8, 'Unexpected retained textures');
     assert(counts.at(-1).geometries <= counts[0].geometries + 12, 'Unexpected retained geometry');
@@ -112,7 +118,7 @@ try {
   console.log(
     'PASS',
     checked.length,
-    'classrooms,',
+    'interiors,',
     buildings.length,
     'building entries and exits, projector scenes, offline isolation and graphics cleanup',
   );
