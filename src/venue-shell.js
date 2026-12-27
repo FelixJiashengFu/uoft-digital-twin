@@ -39,8 +39,9 @@ function venueShell(k, style) {
         const wide = arch ? 2.1 : glazing === 'glass' ? 3.18 : 2.82;
         const height = high - low,
           mid = (high + low) / 2;
-        const glass =
-          glazing === 'rose' || glazing === 'lancet'
+        const glass = ['HHGREAT', 'TCFEAST', 'SMQUIET'].includes(k.room.key)
+          ? hallGlass(k)
+          : glazing === 'rose' || glazing === 'lancet'
             ? venueLeadedGlass(k, glazing === 'rose')
             : venueDaylight(k, (i + (side > 0 ? 1 : 0)) % 3);
         const frame = historic ? '#795436' : '#3d5260';

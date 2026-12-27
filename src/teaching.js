@@ -112,18 +112,22 @@ function teachingFloor(building, floor, space, outside, venues) {
   const north = branch ? 32 : end;
   areas.push(rect(-7.5, 0, 7.5, 9.5), rect(-3, -end, 3, 0));
   if (branch) areas.push(rect(3, -38, 24, -32));
-  wall(-7.5, 0, -7.5, 9.5);
+  if (!floor.rooms.W) wall(-7.5, 0, -7.5, 9.5);
   wall(-7.5, 9.5, 7.5, 9.5);
   wall(7.5, 9.5, 7.5, 0);
   wall(-7.5, 0, -3, 0);
   wall(3, 0, 7.5, 0);
-  block(-7.5, 2.2, -6, 7.85, 'bench');
+  if (!floor.rooms.W) block(-7.5, 2.2, -6, 7.85, 'bench');
   block(-6.5, 0.2, -5.15, 1.4, 'planter');
   block(5.15, 0.2, 6.5, 1.4, 'planter');
   if (building.floors.length > 1) block(6.9, 2.55, 7.5, 6.45, 'elevator');
   else block(6.25, 2.0, 7.5, 7.55, 'bench');
   for (const [slot, number] of Object.entries(floor.rooms)) {
     const row = +slot[1];
+    const key = roomKey(building.code, number);
+    const venue = venues[key];
+    const [width, depth] = venue?.size || [theatreWidth, theatreDepth];
+    const half = width / 2;
     const [x, z, fx, fz] = {
       L: [-3, -8 - 16 * row, -1, 0],
       R: [3, -8 - 16 * row, 1, 0],
@@ -131,6 +135,8 @@ function teachingFloor(building, floor, space, outside, venues) {
       U: [11, -38, 0, -1],
       E: [24, -35, 1, 0],
       A: [0, -end, 0, -1],
+      T: [0, -16, 0, -1],
+      W: [-7.5, 4.75, -1, 0],
     }[slot[0]];
     const at = (u, d) => point(x - fz * u + fx * d, z + fx * u + fz * d);
     const local = (p) => ({ u: -(p.x - x) * fz + (p.z - z) * fx, d: (p.x - x) * fx + (p.z - z) * fz });
@@ -144,7 +150,7 @@ function teachingFloor(building, floor, space, outside, venues) {
       space,
       slot,
       number,
-      key: roomKey(building.code, number),
+      key, venue, width, depth,
       x,
       z,
       fx,
@@ -153,13 +159,13 @@ function teachingFloor(building, floor, space, outside, venues) {
       local,
       yaw: Math.atan2(fx, -fz),
       goal: at(0, goalDepth),
-      box: bounds(-7, 0, 7, theatreDepth),
+      box: bounds(-half, 0, half, depth),
     };
     rooms.push(room);
     areas.push(room.box);
-    room.venue = venues[room.key];
     if (room.venue) {
-      room.fixtures = venuePlan(room.key);
+      room.fixtures = room.venue.layout ? galleryPlan(room.venue) : venuePlan(room.key);
+      if (room.venue.layout) room.views = galleryViews(room);
       for (const item of room.fixtures) {
         const { x, d, w, l, turn, kind } = item;
         const [u, v] = turn % 2 ? [l / 2, w / 2] : [w / 2, l / 2];
@@ -174,10 +180,10 @@ function teachingFloor(building, floor, space, outside, venues) {
       blocks.push({ ...bounds(-6.97, 15.8, 6.97, 16.5), kind: 'stage' });
     }
     for (const s of [-1, 1]) {
-      walls.push(bounds(7 * s, 0, 7 * s, theatreDepth));
-      walls.push(bounds(1.45 * s, 0, 7 * s, 0));
+      walls.push({ ...bounds(half * s, 0, half * s, depth), inRoom: true });
+      walls.push(bounds(1.45 * s, 0, half * s, 0));
     }
-    walls.push(bounds(-7, theatreDepth, 7, theatreDepth));
+    walls.push({ ...bounds(-half, depth, half, depth), inRoom: true });
   }
   // Only fill the remaining opaque sections of a corridor. Room backs have
   // a 2.9 m opening, matched to the paired sliding panels in the renderer.
@@ -188,9 +194,9 @@ function teachingFloor(building, floor, space, outside, venues) {
       hi = horizontal ? Math.max(x, X) : Math.max(z, Z);
     const centres = rooms
       .filter((r) => (horizontal ? r.z === z && !r.fx : vertical && r.x === x && !r.fz))
-      .map((r) => (horizontal ? r.x : r.z))
-      .filter((t) => t >= lo && t <= hi)
-      .sort((a, b) => a - b);
+      .map((r) => ({ t: horizontal ? r.x : r.z, half: r.width / 2 }))
+      .filter(({ t }) => t >= lo && t <= hi)
+      .sort((a, b) => a.t - b.t);
     const add = (a, b) => {
       if (b - a > 0.001) {
         if (horizontal) wall(a, z, b, z);
@@ -198,9 +204,9 @@ function teachingFloor(building, floor, space, outside, venues) {
       }
     };
     let v = lo;
-    for (const t of centres) {
-      add(v, t - 7);
-      v = t + 7;
+    for (const { t, half } of centres) {
+      add(v, t - half);
+      v = t + half;
     }
     add(v, hi);
   }

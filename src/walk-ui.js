@@ -107,7 +107,8 @@ function walkMarkup() {
       </div>
       <div id="wClassTools" hidden>${button('wSeat', 'seat', wt('Choose seat', '选座'), true)}${button('wScreen', 'board', wt('Projector', '投影'), true)}
         ${button('wInspect', 'eye', wt('Closer look', '近看细节'), true)}
-        ${button('wInteriors', 'interiors', tr('interiors'), true)}</div>
+        ${button('wInteriors', 'interiors', tr('interiors'), true)}
+        ${button('wNextInterior','next',wt('Next room','下一间'),true)}</div>
       <div id="wFocusControls" hidden>
         <div class="focus-intro"><div id="wFocusCaption" aria-live="polite"></div>
           ${button('wFocusWalk','walk',wt('Walk over','走到这里'),true)}</div>
@@ -261,6 +262,7 @@ function walkMarkup() {
           <dt>Q / E</dt><dd>${wt('Turn the view, or drag to look around. Scroll to zoom.', '转动视角，也可以拖动画面。滚轮可缩放。')}</dd>
           <dt>M</dt><dd>${wt('Open the map, then select a building or meeting point.', '展开小地图，选择一栋楼或一个集合点。')}</dd>
           <dt>F</dt><dd>${wt('Enter at a marked door or use the lift. Search LM 162 for an indoor walk.', '在带标牌的门口进出楼，或乘坐电梯。搜索 LM 162 可体验室内带路。')}</dd>
+          <dt>[ / ]</dt><dd>${wt('Previous or next featured room in this building.','游览本楼上一个或下一个特色房间。')}</dd>
           <dt>I / N</dt><dd>${wt('Browse interiors or inspect details in a featured space.', '打开室内目录，或在特色空间近看细节。')}</dd>
           <dt>V / C / R / P</dt><dd>${wt('Switch camera, choose a seat, open activities or take a group photo.', '切换视角、选座、打开互动面板或合影。')}</dd>
           <dt>Shift / G / Enter</dt><dd>${wt('Run, wave, or chat. Wave near a student for a greeting.', '跑步、挥手、聊天。靠近校园路人挥手，他们也会回应。')}</dd>

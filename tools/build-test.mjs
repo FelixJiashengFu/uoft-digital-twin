@@ -55,7 +55,19 @@ assert(standalone.includes(hall.toString('base64')));
 const room = JSON.parse(hall.toString('utf8', 20, 20 + hall.readUInt32LE(12)));
 assert.match(room.asset.generator, /Blender/);
 assert.equal(room.nodes.filter((n) => n.name.startsWith('Frame ')).length, 96);
-assert(!/__TEACHING_DATA__|__THEATRE_GEOMETRY__|__VENUE_PREVIEWS__/.test(standalone));
+assert(!/__TEACHING_DATA__|__THEATRE_GEOMETRY__|__VENUE_PREVIEWS__|__INTERIOR_REFERENCES__/.test(standalone));
 assert(standalone.includes(read('data/interior-previews.json').trim()));
-assert.equal(new Set(Object.values(JSON.parse(read('data/interior-previews.json')))).size, 36);
+const teaching = JSON.parse(read('data/teaching.json'));
+const keys = teaching.buildings.flatMap((b) =>
+  b.floors.flatMap((f) => Object.values(f.rooms).map((n) => b.code + n.toUpperCase())),
+);
+const previews = JSON.parse(read('data/interior-previews.json'));
+assert.deepEqual(Object.keys(previews).sort(), keys.sort());
+for (const key of keys) {
+  const bytes = Buffer.from(previews[key], 'base64');
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', key);
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', key);
+  assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, key);
+}
+assert(new Set(Object.values(previews)).size === keys.length, 'Each room must have its own rendered card');
 console.log('PASS  Blender models, portraits, rig, seven actions and 96-seat lecture hall');

@@ -47,7 +47,7 @@ function venueLobby(art, plan) {
       c.drawImage(image, 0, (image.height - sourceH) / 2, image.width, sourceH, 0, 0, w, h);
       t.needsUpdate = true;
     };
-    image.src = 'data:image/jpeg;base64,' + venuePreviews[feature.key];
+    image.src = previewURL(feature.key);
   }
   return feature.key;
 }

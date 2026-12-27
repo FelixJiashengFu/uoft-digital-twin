@@ -101,6 +101,9 @@ function venueFurniture(k, g, f, style) {
       box(g, edge, 0, 1.231, -l / 4, w, 2.462, l / 2);
       const n = Math.ceil(w / 3.3);
       for (let j = 0; j < n; j++) bookBay(k, group(g, w * ((j + 0.5) / n - 0.5), 0.07, 0.045), w / n, 2.36, j % 2);
+      if (k.room.venue.layout === 'stacks')
+        for (let j = 0; j < n; j++)
+          bookBay(k, group(g, w * ((j + 0.5) / n - 0.5), 0.07, -l / 2 - 0.015, pi), w / n, 2.36, (j + 1) % 2);
       box(g, wood, 0, 2.47, 0, w, 0.105, l);
       break;
     }
@@ -116,6 +119,12 @@ function venueFurniture(k, g, f, style) {
       if (kind === 'carrel') {
         box(g, '#baa381', 0, 1.021, 0, w - 0.122, 0.42, 0.055);
         box(g, '#30494a', 0, 1.247, 0, w - 0.108, 0.053, 0.08);
+        for (let i = 0; i <= n; i += 2) {
+          const x = (w - 0.164) * (i / n - 0.5);
+          box(g, wood, x, 0.857, 0, 0.081, 1.714, 1.63);
+          box(g, '#bca17b', x, 1.732, 0, 0.078, 0.047, 1.633);
+          for (const s of sides) box(g, '#342e2d', x + 0.046 * s, 1.026, 0.489, 0.027, 0.121, 0.289);
+        }
       }
       if (dining) box(g, accent, 0, 0.807, 0, w - 0.07, 0.012, 0.422);
       for (let j = 0; j < n; j++) {
@@ -210,7 +219,9 @@ function venueFurniture(k, g, f, style) {
       break;
     }
     case 'column':
-      box(g, '#a49c8e', 0, style.h / 2, 0, w, style.h, l, null, 'shell');
+      post(g, '#b2afa6', 0, 0, 0, w / 2, style.h, 'shell', 1, 24);
+      post(g, wood, 0, 0, 0, w / 2 + 0.013, 2.683, 'shell', 1, 24);
+      for (const s of sides) box(g, '#ffe3ad', 0, 1.539, s * (w / 2 + 0.029), 0.051, 1.831, 0.046, null, 'lit');
       for (const s of sides)
         rod(g, '#928c81', [0, style.h - 2.82, 0], [s * 2.86, style.h - 0.28, 0], 0.38, 'shell', 0.8, 6);
       break;

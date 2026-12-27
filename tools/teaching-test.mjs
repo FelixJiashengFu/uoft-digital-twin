@@ -4,17 +4,63 @@ const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const campus = JSON.parse(read('data/campus.json')),
   data = JSON.parse(read('data/teaching.json'));
 const outside = Function(read('src/walk-world.js') + '\nreturn createWalkWorld')()(campus);
-const load = Function('__TEACHING_DATA__', read('src/venue-plan.js') + read('src/teaching.js') + '\nreturn teachingDirectory')(data);
+const load = Function(
+  '__TEACHING_DATA__',
+  ['gallery-objects', 'gallery-plan', 'gallery-views', 'venue-plan', 'teaching']
+    .map((n) => read('src/' + n + '.js'))
+    .join('\n') + '\nreturn teachingDirectory',
+)(data);
 const school = load(outside);
 const { floors, rooms, buildings } = school;
 const views = Function(read('src/venue-visit.js') + '\nreturn venueViews')();
 const previews = JSON.parse(read('data/interior-previews.json'));
 const featured = Object.keys(data.venues).sort();
-assert.deepEqual(Object.keys(views).sort(), featured, 'Each featured space needs camera views');
-assert.deepEqual(Object.keys(previews).sort(), featured, 'Missing interior preview');
-assert.deepEqual([...rooms.values()].filter(r=>r.venue).map(r=>r.key).sort(), featured);
+assert.deepEqual(
+  [...rooms.values()]
+    .filter((r) => r.venue && (r.views || views[r.key]))
+    .map((r) => r.key)
+    .sort(),
+  featured,
+  'Every room needs detail shots',
+);
+assert.deepEqual(Object.keys(previews).sort(), [...rooms.keys()].sort(), 'Missing interior preview');
+assert.deepEqual(
+  [...rooms.values()]
+    .filter((r) => r.venue)
+    .map((r) => r.key)
+    .sort(),
+  featured,
+);
 assert.equal(buildings.size, data.buildings.length);
-let visitedViews = 0;
+const sources = read('docs/interior-sources.md');
+const references = JSON.parse(read('data/interior-sources.json'));
+assert.deepEqual(Object.keys(references).sort(), [...buildings.keys()].sort());
+for (const b of buildings.values()) {
+  assert(b.floors.length >= 4, b.code + ' needs four distinct levels');
+  assert.equal(new Set(b.floors.map((f) => f.level)).size, b.floors.length);
+  assert(sources.includes('## ' + b.code + '\n'), 'Reference section for ' + b.code);
+  assert(b.zh && b.name);
+  const ref = references[b.code];
+  assert(ref.sources.length > 0);
+  for (const text of [...ref.study, ...ref.scope])
+    assert(sources.includes(text), b.code + ' reference notes out of sync');
+  for (const item of ref.sources) {
+    assert.equal(new URL(item.url).protocol, 'https:');
+    assert(sources.includes('](' + item.url + ') (' + item.count + ')'));
+  }
+  let overview = false;
+  for (const f of b.floors) {
+    assert(Object.keys(f.rooms).length >= 2, b.code + ' level ' + f.level);
+    for (const n of Object.values(f.rooms)) {
+      const room = rooms.get(b.code + n.toUpperCase());
+      assert.equal(room.space, b.code + ':' + f.level);
+      if (room.views?.length > 2) overview = true;
+    }
+  }
+  assert(overview, b.code + ' overview');
+}
+let visitedViews = 0,
+  openSamples = 0;
 let legs = 0,
   destinations = 0;
 function check(from, start, to, end, label) {
@@ -59,23 +105,56 @@ for (const room of rooms.values()) {
       const { x0, x1, z0, z1 } = f.footprint;
       const center = room.at(f.x, f.d);
       assert(!floor.open(center.x, center.z), room.key + ' ' + f.kind);
-      assert(x0 >= room.box.x0 && x1 <= room.box.x1 && z0 >= room.box.z0 && z1 <= room.box.z1,
-        room.key + ' extends outside ' + f.kind);
+      assert(
+        x0 >= room.box.x0 && x1 <= room.box.x1 && z0 >= room.box.z0 && z1 <= room.box.z1,
+        room.key + ' extends outside ' + f.kind,
+      );
     }
-    const preview = Buffer.from(previews[room.key], 'base64');
-    assert.equal(preview.readUInt16BE(0), 0xffd8, room.key + ' JPEG');
-    assert(views[room.key].length >= 2);
-    for (const [en, zh, x, y, d, u, h, t] of views[room.key]) {
+    if (room.venue.layout) {
+      const intersects = (a, b) =>
+        Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.001 && Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > 0.001;
+      for (const [i, f] of room.fixtures.entries())
+        for (const other of room.fixtures.slice(0, i)) {
+          assert(!intersects(f.footprint, other.footprint), room.key + ' ' + f.kind + ' overlaps ' + other.kind);
+        }
+      for (const tag of [room.venue.focus, room.venue.side])
+        assert(
+          room.fixtures.some((f) => f.kind === tag),
+          tag,
+        );
+    }
+    check(room.space, school.lift, room.space, room.goal, room.key + ' from lift');
+    const shots = room.views || views[room.key];
+    assert(shots.length >= 2);
+    for (const [en, zh, x, y, d, u, h, t] of shots) {
       assert(en && zh && y > 0 && h > 0, room.key + ' viewpoint label');
-      assert.equal(floor.roomAt(room.at(u,t)),room,room.key + ' subject');
-      const eye = floor.nearest(room.at(x,d),4);
+      assert.equal(floor.roomAt(room.at(u, t)), room, room.key + ' subject');
+      if (room.venue.layout) {
+        const point = room.at(x, d);
+        assert(floor.open(point.x, point.z), room.key + ' blocked view ' + en);
+      }
+      const eye = floor.nearest(room.at(x, d), 4);
       assert(eye && floor.roomAt(eye) === room, room.key + ' photo spot');
       check(room.space, room.goal, room.space, eye, room.key + ' walk to ' + en);
+      if (room.venue.layout) check(room.space, eye, room.space, room.goal, room.key + ' return from ' + en);
       visitedViews++;
     }
-    const far = floor.nearest(room.at(0, 14.8), 5);
-    assert(far && room.local(far).d > 10, room.key);
+    const far = [0, -0.32, 0.32, -0.418, 0.418]
+      .map((u) => floor.nearest(room.at(room.width * u, room.depth - 1.02), 5))
+      .filter((p) => p && floor.roomAt(p) === room)
+      .sort((a, b) => room.local(b).d - room.local(a).d)[0];
+    assert(far && room.local(far).d > room.depth * 0.57, room.key);
     check(room.space, room.goal, room.space, far, room.key + ' explore');
+    // Offset the sampling grid from the quarter-metre routing grid.
+    // Tight spaces behind exhibits must not strand a player or guide.
+    for (let u = -room.width / 2 + 0.45; u < room.width / 2 - 0.385; u += 0.563) {
+      for (let d = 0.414; d < room.depth - 0.385; d += 0.483) {
+        const sample = room.at(u, d);
+        if (!floor.open(sample.x, sample.z)) continue;
+        assert(floor.route(room.goal, sample), room.key + ' disconnected floor at ' + u + ', ' + d);
+        openSamples++;
+      }
+    }
     destinations++;
     continue;
   }
@@ -104,7 +183,7 @@ assert.deepEqual(
   check(gb.space, gb.goal, ss.space, ss.goal, 'GB to SS').map((l) => l.space),
   ['GB:3', 'GB:1', '', 'SS:1', 'SS:2'],
 );
-assert(!school.legs('', outside.spawn, 'LM:5', lm.goal));
+assert(!school.legs('', outside.spawn, 'LM:98', lm.goal));
 assert.equal(rooms.size, data.buildings.flatMap((b) => b.floors.flatMap((f) => Object.values(f.rooms))).length);
 console.log(
   'PASS',
@@ -117,7 +196,9 @@ console.log(
   visitedViews,
   'viewpoints,',
   legs,
-  'route legs.',
+  'route legs,',
+  openSamples,
+  'walkable floor samples.',
 );
 
 const ui = Function(read('src/social-data.js') + '\nreturn {seatPoint,seatLabel,seals}')();

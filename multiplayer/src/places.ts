@@ -2,20 +2,30 @@ import data from "../../data/teaching.json";
 
 export type Location = { x: number; z: number; space?: string };
 export type Seat = { room: string; index: number };
-export type RoomPosition = Location & { fx: number; fz: number };
+export type RoomPosition = Location & {
+	fx: number;
+	fz: number;
+	width: number;
+	depth: number;
+	theatre: boolean;
+};
+const models: Record<string, { size?: Array<number>; en: string }> = data.venues;
 
 // Keep the relay independent of Three.js and of any client-provided room
 // metadata. The building ids, floor assignments and portals come from the
 // same checked-in catalogue as the simulation.
 const entries = new Map<string, Array<number>>();
 const levels = new Map<string, string>();
-const classrooms = new Map<string, RoomPosition>();
+const classrooms = new Set<string>();
+const byLevel = new Map<string, Array<RoomPosition & { key: string }>>();
 for (const b of data.buildings) {
 	const [x, z, nx, nz] = b.front;
 	entries.set(b.code, [x + 2.3 * nx, z + 2.3 * nz]);
 	for (const floor of b.floors) {
 		const space = b.code + ":" + String(floor.level);
 		levels.set(space, b.code);
+		const rooms: Array<RoomPosition & { key: string }> = [];
+		byLevel.set(space, rooms);
 		for (const [slot, number] of Object.entries(floor.rooms)) {
 			if (typeof number !== "string" || !number) {
 				continue;
@@ -25,12 +35,27 @@ for (const b of data.buildings) {
 				L: [-3, -8 - 16 * row, -1, 0],
 				R: [3, -8 - 16 * row, 1, 0],
 				A: [0, -6, 0, -1],
+				T: [0, -16, 0, -1],
+				W: [-7.5, 4.75, -1, 0],
 				U: [11, -38, 0, -1],
 				D: [11, -32, 0, 1],
 				E: [24, -35, 1, 0],
 			};
 			const [a, c, fx, fz] = placements[slot[0]];
-			classrooms.set(b.code + number.toUpperCase(), { x: a, z: c, fx, fz, space });
+			const key = b.code + number.toUpperCase();
+			const [width, depth] = models[key]?.size ?? [14, 16.5];
+			classrooms.add(key);
+			rooms.push({
+				key,
+				x: a,
+				z: c,
+				fx,
+				fz,
+				space,
+				width,
+				depth,
+				theatre: !Object.hasOwn(models, key),
+			});
 		}
 	}
 }
@@ -45,7 +70,7 @@ export const catalogue = {
 export function inBounds(space: string, x: number, z: number) {
 	return space === ""
 		? Math.abs(x) <= 826.8 && Math.abs(z) <= 944.4
-		: levels.has(space) && x >= -20 && x <= 41 && z >= -65 && z <= 9.5;
+		: levels.has(space) && x >= -22 && x <= 41 && z >= -65 && z <= 9.5;
 }
 export function validDestination(name: string) {
 	return (
@@ -76,14 +101,16 @@ export function canCross(from: Location, to: Location) {
 	return !!a && a === b && near(from, data.lift, 1.5) && near(to, data.landing, 1);
 }
 export function roomAt(p: Location) {
-	for (const [key, r] of classrooms) {
-		if (r.space !== p.space) {
-			continue;
-		}
+	// Position updates only need the few footprints on this level.
+	const rooms = byLevel.get(p.space || "");
+	if (!rooms) {
+		return undefined;
+	}
+	for (const r of rooms) {
 		const u = -(p.x - r.x) * r.fz + (p.z - r.z) * r.fx;
 		const d = (p.x - r.x) * r.fx + (p.z - r.z) * r.fz;
-		if (d >= 0 && d <= 16.5 && Math.abs(u) < 7) {
-			return { key, u, d, theatre: !Object.hasOwn(data.venues, key) };
+		if (d >= 0 && d <= r.depth && Math.abs(u) < r.width / 2) {
+			return { key: r.key, u, d, theatre: r.theatre };
 		}
 	}
 	return undefined;

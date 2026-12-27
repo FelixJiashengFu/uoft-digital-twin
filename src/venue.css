@@ -469,3 +469,318 @@
     max-width: 86px;
   }
 }
+
+#interiorsDialog #ivBuilding {
+  min-width: 0;
+  flex: 0 1 290px;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #bbced7;
+  border-radius: 8px;
+  font: 600 14px var(--f-body);
+  text-overflow: ellipsis;
+  color: #12334f;
+  background: #fff;
+  cursor: pointer;
+}
+#interiorsDialog #ivBuilding:focus-visible {
+  outline: 2px solid #107b98;
+}
+#ivMode {
+  flex-shrink: 0;
+}
+#ivFloors:not([hidden]) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  background: #e8f0f4;
+  padding: 8px 24px;
+  border-bottom: 1px solid #d3dfe5;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#interiorsDialog #ivFloors button {
+  position: relative;
+  background: #fff;
+  border: 1px solid #d1dee5;
+  min-height: 34px;
+  padding: 0 14px;
+  font-weight: 650;
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: 7px;
+  flex: none;
+}
+#interiorsDialog #ivFloors button[aria-current]::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  background: #dd893d;
+  border-radius: 50%;
+}
+#interiorsDialog #ivFloors #ivReset {
+  margin-left: auto;
+  color: #125d52;
+  border: 0;
+  background: transparent;
+}
+#interiorsDialog #ivFloors button[aria-pressed='true'] {
+  color: #fff;
+  background: #12395d;
+  border-color: #12395d;
+}
+#interiorsDialog #ivFloors button:hover {
+  border-color: #125d52;
+}
+#ivList h3 {
+  grid-column: 1/-1;
+  margin: 3px 0 -6px;
+  font: 700 15px/1.4 var(--f-body);
+  color: #24425b;
+}
+#interiorsDialog #ivClear {
+  grid-column: 1/-1;
+  justify-self: center;
+  padding: 10px 20px;
+  background: #ddf3ed;
+  color: #096959;
+  font-size: 14px;
+}
+#ivReferences {
+  color: #0b665a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+@media (max-width: 880px) {
+  .iv-tools {
+    gap: 8px;
+  }
+  #interiorsDialog #ivBuilding {
+    flex: 0 1 224px;
+  }
+  #interiorsDialog #ivMode button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 700px) {
+  .iv-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .iv-tools label {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  #interiorsDialog #ivBuilding {
+    width: 100%;
+    height: 38px;
+    font-size: 14px;
+    padding: 0 5px;
+  }
+  #interiorsDialog #ivMode button {
+    font-size: 12px;
+    padding: 0 7px;
+    min-height: 32px;
+  }
+  #ivFloors:not([hidden]) {
+    padding: 7px 12px;
+    gap: 5px;
+  }
+  #interiorsDialog #ivFloors button {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  #ivList h3 {
+    font-size: 14px;
+    margin-bottom: 0;
+  }
+  .iv-foot {
+    gap: 9px;
+  }
+}
+@media (max-width: 430px) {
+  .iv-foot span:nth-child(2) {
+    text-align: center;
+    max-width: 180px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .iv-tools {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .iv-tools label {
+    min-width: 84px;
+  }
+  #interiorsDialog #ivBuilding {
+    flex: 0 1 178px;
+    height: 38px;
+  }
+  #ivFloors:not([hidden]) {
+    padding: 4px 13px;
+  }
+  #interiorsDialog #ivFloors button {
+    min-height: 30px;
+  }
+}
+
+@media (max-width: 975px), (pointer: coarse) {
+  #walk #wClassTools #wInteriors span {
+    display: none;
+  }
+  #walk #wClassTools button {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 375px) {
+  #walk #wClassTools #wNextInterior span,
+  #walk #wClassTools #wScreen span {
+    display: none;
+  }
+}
+
+#ivList.iv-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#ivNotes {
+  grid-column: 1/-1;
+  font: 400 13px/1.5 var(--f-body);
+  background: #e5f1ef;
+  color: #214843;
+  padding: 0 14px;
+  border: 1px solid #c8e3dd;
+  border-radius: 9px;
+}
+#ivNotes summary {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+}
+#ivNotes summary::-webkit-details-marker {
+  display: none;
+}
+#ivNotes summary b {
+  color: #125f55;
+  flex: none;
+}
+#ivNotes summary::after {
+  content: '+';
+  font-size: 20px;
+  line-height: 1;
+  margin-left: auto;
+}
+#ivNotes[open] summary::after {
+  content: '−';
+}
+#ivNotes div {
+  padding: 0 0 10px;
+}
+#ivNotes div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+}
+#ivNotes a {
+  color: #135f54;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  line-height: 1.95;
+}
+@media (max-width: 620px) {
+  #ivNotes {
+    font-size: 12px;
+    padding-inline: 11px;
+  }
+  #ivNotes summary {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  #ivNotes summary span {
+    width: 100%;
+    order: 1;
+  }
+  #ivNotes:not([open]) summary span {
+    display: none;
+  }
+  #interiorsDialog #ivBuilding {
+    height: 39px;
+  }
+  #interiorsDialog #ivGroups {
+    padding-inline: 11px;
+    gap: 1px;
+  }
+  #interiorsDialog #ivGroups button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 409px) {
+  #interiorsDialog #ivFloors #ivReset {
+    display: none;
+  }
+  #ivFloors:not([hidden]) {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #interiorsDialog #ivFloors button {
+    flex: 1;
+    min-width: max-content;
+    padding: 0 8px;
+  }
+  #interiorsDialog #ivMode button {
+    font-size: 11.5px;
+    padding: 0 5px;
+    white-space: nowrap;
+  }
+  #interiorsDialog #ivBuilding {
+    font-size: 13px;
+  }
+}
+@media (max-width: 470px) and (orientation: portrait) {
+  #ivList.iv-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 520px) {
+  #ivNotes {
+    font-size: 12px;
+  }
+  #ivNotes summary {
+    padding: 7px 0;
+  }
+  #ivNotes:not([open]) summary span {
+    display: none;
+  }
+  #ivNotes[open] summary {
+    flex-wrap: wrap;
+  }
+  #ivNotes[open] summary span {
+    width: 100%;
+    order: 1;
+  }
+  #ivList.iv-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 550px) and (orientation: portrait) {
+  #ivGroups {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: 0;
+  }
+  #interiorsDialog #ivGroups button {
+    min-height: 35px;
+  }
+  #ivList.iv-pair .iv-label {
+    align-items: center;
+  }
+}

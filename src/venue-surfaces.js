@@ -1,16 +1,16 @@
 // Envelope profiles use different height, daylight, acoustic treatment and
-// flooring. The 14 x 16.5 m playable footprint stays compatible with the relay.
+// flooring. Older halls retain their original 14 by 16.5 metre footprint.
 function venueStyle(key) {
   const profiles = {
-    RLREAD: [8.6, 'concrete', 'oak', 'city', '#a9a8a1', '#a06439', '#205658'],
+    RLREAD: [7.2, 'concrete', 'carpet', 'city', '#b3ada5', '#bf8e55', '#b2522f'],
     RLCOMMONS: [5.9, 'fins', 'carpet', 'glass', '#dadbd5', '#c48849', '#35816f'],
-    HHGREAT: [9.5, 'hammer', 'stone', 'rose', '#cbab7c', '#64371f', '#782736'],
+    HHGREAT: [9.5, 'hammer', 'stone', 'rose', '#e2ccab', '#633b24', '#572727'],
     HHART: [6.5, 'gallery', 'oak', 'blank', '#e7e2d3', '#a27246', '#364753'],
     RBBOOKS: [11, 'stacks', 'rug', 'books', '#957558', '#623820', '#873532'],
-    SMQUIET: [7.3, 'vault', 'rug', 'arch', '#eadbbd', '#774825', '#22594a'],
+    SMQUIET: [7.3, 'vault', 'carpet', 'arch', '#eadbbd', '#674126', '#78403c'],
     DASTUDIO: [8.2, 'folded', 'stone', 'glass', '#f0ede4', '#cba177', '#456471'],
     DAMODELS: [6.8, 'gallery', 'stone', 'high', '#e4dfd5', '#b0845d', '#246270'],
-    EJRECITAL: [8.8, 'acoustic', 'walnut', 'panels', '#ae6846', '#814324', '#8c263e'],
+    EJRECITAL: [8.8, 'acoustic', 'carpet', 'panels', '#7e543e', '#835334', '#975141'],
     EJENSEMBLE: [6.1, 'fins', 'oak', 'high', '#cda77d', '#8e552f', '#405a66'],
     GOCOURT: [9.9, 'arena', 'court', 'high', '#a5b2bc', '#bd8751', '#174788'],
     TCFEAST: [9.4, 'hammer', 'oak', 'lancet', '#d0af84', '#74401f', '#8b2c34'],
@@ -27,7 +27,7 @@ function venueStyle(key) {
     BTSTAGE: [9.3, 'theatre', 'carpet', 'panels', '#552635', '#63311f', '#9f1837'],
     INSCREEN: [6.7, 'cinema', 'stars', 'dark', '#222539', '#553643', '#a63739'],
     VAICE: [9.6, 'arena', 'ice', 'high', '#98adbc', '#875731', '#1a4282'],
-    PRPOETRY: [5.7, 'fins', 'rug', 'glass', '#dedac2', '#96683d', '#48755e'],
+    PRPOETRY: [5.7, 'disks', 'carpet', 'glass', '#e0dedb', '#bd8b58', '#30474a'],
     LMSTUDIO: [5.7, 'works', 'tile', 'city', '#d4ded8', '#a9653e', '#0a696a'],
     BASYSTEMS: [5.7, 'grid', 'carpet', 'city', '#8eabb9', '#9e734d', '#1d5993'],
     SSFOLIO: [6.3, 'coffer', 'oak', 'high', '#cbbca0', '#935f3b', '#984337'],
@@ -58,17 +58,20 @@ function venueStyle(key) {
 
 function venueFloor(k, style) {
   const { floor, accent, window: windows } = style;
-  const unit = narrow() ? 64 : 96;
-  return k.texture('floor', 14 * unit, 16.5 * unit, (c, w, h, rnd, weather) => {
+  const unit = narrow() ? 56 : 80;
+  const { width = 14, depth = 16.5 } = k.room;
+  const half = width / 2;
+  return k.texture('floor', Math.round(width * unit), Math.round(depth * unit), (c, w, h, rnd, weather) => {
     const wood = ['walnut', 'oak', 'court', 'rug'].includes(floor);
     const base = {
       oak: '#bf8c59',
       walnut: '#945437',
       court: '#dda866',
       rug: '#996144',
-      carpet: '#576572',
+      carpet: k.room.key === 'RLREAD' ? '#928e87' : k.room.key === 'SMQUIET' ? '#88766b' : '#576572',
       stars: '#273250',
       stone: '#bfb8ad',
+      brick: '#b37a51',
       tile: '#ccd3ce',
       ice: '#d0e4ed',
     }[floor];
@@ -97,6 +100,24 @@ function venueFloor(k, style) {
               );
         }
       }
+    if (floor === 'brick') {
+      for (let j = 0; j < h; j += 20)
+        for (let i = -30; i < w; i += 44) {
+          col(i + (j % 40 ? 22 : 0), j, 42, 18, rnd() < 0.48 ? '#6831233c' : '#efc38738');
+        }
+    }
+    if (k.room.key === 'UCLIBRARY') {
+      col(0, 0, w, h, '#913034');
+      for (const sign of [-1, 1]) col(w * (0.5 + sign * 0.124), 0, 0.016 * w, h, '#b9594d');
+    }
+    if (k.room.key === 'KXVAULT') {
+      col(w * 0.39, h * 0.249, w * 0.22, h * 0.745, '#374359');
+      for (const sign of [-1, 1]) col(w * (0.5 + sign * 0.105), h * 0.25, w * 0.003, h * 0.744, '#c4aa6b');
+    }
+    if (k.room.key === 'RTPINK') {
+      col(0, 0, w, h, '#18253b3b');
+      for (let j = 0; j < 19; j++) col((w * j) / 18, 0, 1.06, h, '#ecebe446');
+    }
     if (floor === 'rug') {
       col(w * 0.08, h * 0.11, w * 0.84, h * 0.78, accent);
       for (const q of [0.092, 0.103, 0.126, 0.132]) {
@@ -121,7 +142,7 @@ function venueFloor(k, style) {
     }
     c.save();
     c.scale(unit, unit);
-    c.translate(7, 0);
+    c.translate(half, 0);
     if (
       !['night', 'snow', 'rain'].includes(weather) &&
       ['rose', 'arch', 'lancet', 'city', 'glass'].includes(windows)
@@ -131,7 +152,7 @@ function venueFloor(k, style) {
       for (let j = -1; j < 6; j++) {
         const y = j * 3.29 + 1.47;
         for (let i = 0; i < 3; i++) {
-          const glow = c.createLinearGradient(-7, 0, 1.65, 0);
+          const glow = c.createLinearGradient(-half, 0, 1.65, 0);
           const colour =
             weather === 'sunset'
               ? '#ffab57'
@@ -140,7 +161,7 @@ function venueFloor(k, style) {
                 : '#fff3be';
           glow.addColorStop(0, colour + '95');
           glow.addColorStop(1, colour + '00');
-          col(-7, y + i * 0.817, 8.64, 0.732, glow);
+          col(-half, y + i * 0.817, half + 1.65, 0.732, glow);
         }
       }
       c.restore();
@@ -148,7 +169,7 @@ function venueFloor(k, style) {
     if (weather === 'night' || weather === 'rain') {
       // Warm pools under the pendants. Work in the same metric frame as the
       // furniture to keep the illumination fixed when the camera moves.
-      col(-7, 0, 14, 16.5, weather === 'night' ? '#1020483a' : '#23334823');
+      col(-half, 0, width, depth, weather === 'night' ? '#1020483a' : '#23334823');
       for (const x of [-4.25, 0, 4.25])
         for (const y of [2, 6.2, 10.4, 14.6]) {
           const glow = c.createRadialGradient(x, y, 0, x, y, 2.4);
@@ -159,7 +180,7 @@ function venueFloor(k, style) {
     }
     for (const f of k.room.fixtures) {
       c.save();
-      c.translate(f.x, 16.5 - f.d);
+      c.translate(f.x, depth - f.d);
       c.rotate((f.turn * Math.PI) / 2);
       for (const [radius, colour] of [
         [0.49, '#1618200b'],
@@ -175,10 +196,10 @@ function venueFloor(k, style) {
       c.restore();
     }
     for (const s of [-1, 1]) {
-      const shade = c.createLinearGradient(7 * s, 0, 5.99 * s, 0);
+      const shade = c.createLinearGradient(half * s, 0, (half - 1.01) * s, 0);
       shade.addColorStop(0, '#17102174');
       shade.addColorStop(1, '#17102100');
-      col(-7, 0, 14, 16.5, shade);
+      col(-half, 0, width, depth, shade);
     }
     c.restore();
   });

@@ -240,7 +240,8 @@ function syncClassUi() {
   const venue = inside && world.roomAt(hero.p)?.venue;
   $('#wClassTools').hidden = !(room || venue) || !!(trip?.kind === 'guide' && trip.room) || !!trip?.seat || !!(venue && trip && trip.kind !== 'peer');
   $('#wSeat').hidden = $('#wScreen').hidden = !room;
-  $('#wInspect').hidden = $('#wInteriors').hidden = !venue;
+  $('#wInspect').hidden = $('#wNextInterior').hidden = !venue;
+  $('#wInteriors').hidden = !(room||venue);
   if (room) {
     const title = seat ? W('Stand up', '起身') + ' · ' + seatLabel(seat.index) : W('Choose seat', '选座');
     if ($('#wSeat span').textContent !== title) {

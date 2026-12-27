@@ -95,7 +95,18 @@ function venueStage(k, g, f, style) {
       const count = kind === 'cinema' ? 5 : 6;
       for (let i = 0; i < count; i++) {
         const x = ((i - (count - 1) / 2) * (w - 0.12)) / count;
-        const seat = venueChair(k, g, x, 0, 0, accent, edge, true);
+        const bank = (f.x + x) / 5.71;
+        const arc = kind === 'velvet';
+        const seat = venueChair(
+          k,
+          g,
+          x,
+          arc ? 0.14 - 0.361 * bank * bank : 0,
+          arc ? bank * 0.181 : 0,
+          accent,
+          edge,
+          true,
+        );
         seat.scale.set(1.09, 1, 1.09);
         box(seat, metal, 0, 0.789, 0.325, 0.074, 0.046, 0.013, null, 'metal');
         if (kind === 'cinema') ring(seat, '#36303b', 0.292, 0.714, -0.152, 0.065, 0.014);
@@ -105,12 +116,7 @@ function venueStage(k, g, f, style) {
     case 'concert':
       dais(0.518);
       venuePiano(k, group(g, -0.49, 0.518, 0.238), -1.09, 1.29);
-      for (let j = 0; j < 42; j++) {
-        const x = (j - 20.5) * 0.298,
-          h = 4.81 + 0.57 * Math.sin(j * 0.74);
-        box(g, ['#925030', '#b97742', '#db9a5a'][j % 3], x, 0.53 + h / 2, -1.89, 0.258, h, 0.293, null, 'shell');
-        box(g, '#ffcf91', x, 0.533 + h, -1.88, 0.224, 0.047, 0.264, null, 'lit');
-      }
+      recitalShell(k, g, w);
       for (const s of [-1, 1]) {
         const mic = group(g, s * 2.79, 0.518, 0.38);
         post(mic, edge, 0, 0, 0, 0.15, 0.046);
@@ -197,15 +203,33 @@ function venueStage(k, g, f, style) {
     }
     case 'organ':
       dais(0.475);
-      for (let j = -24; j <= 24; j++) {
-        const x = j * 0.234,
-          h = 2.6 + 2.52 * Math.abs(Math.cos(j * 0.193)) + Math.abs(j) * 0.049;
-        const z = -1.128 + 0.31 * Math.cos(j * 0.32);
-        post(g, j % 4 ? '#cfbf9c' : '#bdbfb7', x, 1.31, z, 0.103, h, 'metal');
-        post(g, metal, x, 1.31, z, 0.11, 0.181, 'metal');
-        box(g, '#4e3c2a', x, 1.983, z + 0.096, 0.131, 0.156, 0.024);
+      if (k.room.building.code === 'CH') convocationOrgan(k, g, w, wood, edge, metal);
+      else {
+        const chapel = k.room.building.code === 'TC';
+        const tone = chapel ? '#6e4329' : '#7b5630';
+        if (!chapel) {
+          grandPipes(k, group(g, 0, 1.648, -1.212), 5.739, 4.889, '#e3c996');
+          for (const s of [-1, 1]) {
+            for (let j = 0; j < 10; j++) {
+              const x = s * (3.062 + j * 0.258);
+              box(g, j % 2 ? '#8f5e38' : '#ad6f41', x, 2.674, -1.294, 0.205, 4.332, 0.235);
+            }
+          }
+        } else {
+          for (const s of [-1, 1]) {
+            grandPipes(k, group(g, s * 4.572, 0.547, -1.294), 2.526, 4.67, tone);
+            post(g, tone, s * 2.892, 0.491, -1.724, 0.167, 6.322, 'shell', 1, 20);
+            post(g, '#d6af69', s * 2.892, 5.928, -1.724, 0.216, 0.269, 'metal');
+          }
+          for (let j = -2; j <= 2; j++) {
+            const x = j * 1.023,
+              top = 6.388 - 0.41 * Math.abs(j);
+            box(g, '#b79363', x, top / 2 + 0.435, -1.674, 1.097, top, 0.186, null, 'shell');
+            k.panel(g, venueLeadedGlass(k, !!(j % 2)), x, top / 2 + 0.435, -1.56, 0.95, top - 0.179);
+          }
+        }
+        box(g, tone, 0, 0.848, -1.183, 11.91, 0.814, 0.571);
       }
-      box(g, wood, 0, 0.961, -0.978, 11.91, 1.048, 1.035);
       box(g, wood, 0, 1.076, 0.57, 2.51, 1.202, 0.818);
       for (let i = 0; i < 3; i++)
         for (let j = 0; j < 44; j++)

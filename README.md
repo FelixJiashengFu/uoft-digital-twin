@@ -8,11 +8,13 @@ Walk through the St. George campus with friends. Pick a Blender character, meet 
 
 [**Open the gallery**](https://felixjiashengfu.github.io/uoft-digital-twin/?interiors=1) · [**中文室内目录**](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&interiors=1) · [All rooms and references](docs/interiors.md)
 
-[![A reading room, great hall, chemistry studio, design studio, star theatre and field house](docs/interiors.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?interiors=1)
+[![Six photo-informed rooms rendered from the campus model](docs/interiors.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?interiors=1)
 
-Explore **32 buildings, 45 game floors and 74 rooms**. The gallery has 36 featured spaces and 38 lecture halls. Press **I** to switch rooms. Choose **Enter now** for a solo visit or **Walk with guide** to start at the door. In a featured space, press **N** for two close views. Drag to look around, zoom with the wheel or **+ / −**, and select **Walk over** to take the nearest clear path. Friends can follow the same route while choosing their own camera angles.
+Explore **32 buildings, 132 game floors and 288 rooms**. Press **I** to select a building, floor or subject. Each building has four or five levels. Choose **Enter now** for a solo visit or **Walk with guide** to start at the door. In the 250 themed spaces, use **N** to inspect a detail, **[** and **]** to continue through the building and **M** for the floor plan. The 38 lecture halls retain seating, projection and shared chalkboards.
 
-点「室内漫游」或按 **I**，可以直接进入[化学实验室](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=LMSTUDIO)、[Hart House 彩窗大礼堂](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=HHGREAT)、[Robarts 四层阅览厅](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=RLREAD)和[星空剧场](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=ABSKY)。也可以选择「向导带路」，从楼外跟随向导进门。按 **N** 近看细节，点「走到这里」会沿通道走到展品附近。按 **M** 打开楼层图。
+按 **I** 选择楼宇和楼层。可以从[药学院悬舱中庭](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=PBATRIUM)出发，看看[数学研究所的木旋梯](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=FISPIRAL)、[化学楼三层](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&interiors=1&building=LM&floor=3)和[大礼堂管风琴](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&visit=CHROTUNDA)。按 **N** 近看，点「下一间」继续参观。按 **M** 查看楼层图，联机时可跟随向导乘电梯。
+
+[Photo references by building · 逐楼照片参考](docs/interior-sources.md) covers 148 photographic references from 74 published pages. The room cards are rendered from the model. Floor assignments and geometry are illustrative. 照片用于参考建筑细节，缩略图均为模型渲染。楼层和室内布局为艺术化示意，请勿用于实地导航。
 
 [![Four players at the back of a virtual classroom in Lash Miller](docs/team-lm.jpg)](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&start=LM&to=LM162)
 
@@ -119,11 +121,11 @@ npm run qa
 npm run shots
 ```
 
-`npm test` checks roof coverage, path connectivity, the simulation, Toronto clock changes, the Blender models, outdoor approaches to all 309 campus records, 74 indoor destinations, 72 viewpoint approaches, 3,648 seat locations, transit animation and chalk encoding. GitHub Pages deploys on pushes to `main` after the map and room checks pass and the committed distribution matches a fresh build.
+`npm test` checks roof coverage, path connectivity, the simulation, Toronto clock changes, the Blender models, outdoor approaches to all 309 campus records, 288 indoor destinations, 532 viewpoint approaches, 3,648 seat locations, transit animation and chalk encoding. GitHub Pages deploys on pushes to `main` after the map and room checks pass and the committed distribution matches a fresh build.
 
 `npm run qa` uses an installed Chrome in an isolated profile. Set `CHROME` to a browser executable if needed. The first suite measures pointer, wheel, pinch and camera behavior. The second loads the HTML offline and checks the new workflows, CSV downloads, view links and responsive controls. Browser screenshots and the camera report go to `qa/`. To check a deployment, pass its URL to `node tools/qa.mjs` and `node tools/workspace-test.mjs` separately.
 
-`npm run qa:venues` visits all 36 featured spaces, checks both detail views, and verifies graphics cleanup. `npm run previews` captures the preview images locally from a built copy. Rebuild after refreshing them. With the local room service running, `npm run qa:venue-room` checks a two-player trip to Robarts, including shared weather, independent cameras and a lift ride.
+`npm run qa:venues` visits all 250 featured spaces, tests 532 detail views and verifies graphics cleanup. `npm run qa:directory` checks building and floor filters, direct links, small screens and keyboard navigation. `npm run previews` captures the preview images locally from a built copy. Rebuild after refreshing them. With the local room service running, `npm run qa:venue-room` checks a two-player trip to Robarts, including shared weather, independent cameras, the west wing and lifts to new levels.
 
 The third browser suite walks offline, tests the joystick and expanded map and interrupts a guide. `node tools/classrooms-test.mjs` takes a longer offline walk through every building and room and checks graphics cleanup. With the local room service running, `npm run qa:rooms` exercises independent players, lifts, a temporary network stall, reconnect, chalk, seats, sharing and synthetic voice. `npm run qa:soak -- 1200` exercises 24 local sockets for 20 minutes. `npm run qa:live` opens isolated temporary rooms on Pages. The audio test uses Chrome's synthetic capture device.
 

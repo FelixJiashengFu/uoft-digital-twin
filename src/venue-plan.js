@@ -70,8 +70,8 @@ function venuePlan(key) {
     case 'EJENSEMBLE':
       for (let i = 0; i < 3; i++) pair('stands', 3.1, 5.3 + i * 2.34, 4.48, 1.86, 0, i);
       put('conductor', 0, 12.47, 1.89, 1.7);
-      put('piano', 4.44, 13.92, 3.6, 3.62);
-      put('timpani', -4.59, 13.67, 3.52, 2.44);
+      put('piano', 4.689, 14.222, 3.6, 3.62);
+      put('timpani', -4.139, 13.67, 3.52, 2.44);
       break;
     case 'GOCOURT':
       pair('bleachers', 5.98, 8.24, 14.67, 1.94, -1);
@@ -113,7 +113,7 @@ function venuePlan(key) {
       for (let i = 0; i < 5; i++) {
         for (const x of [1.66, 3.52, 5.38]) pair('exam', x, 5.16 + i * 1.89, 1.19, 1.35, 0, i);
       }
-      put('lectern', -4.56, 15.28, 1.2, 0.92);
+      put('lectern', -4.56, 15.621, 1.2, 0.92);
       break;
     case 'FIMATH':
       pair('chalk', 6.53, 8.82, 7.88, 0.68, -1);
@@ -126,12 +126,12 @@ function venuePlan(key) {
       put('reception', 0, 14.41, 6.51, 1.68);
       break;
     case 'SUCAFE':
-      put('coffeeBar', -4.82, 10.02, 9.21, 3.88, 1);
+      put('coffeeBar', -4.82, 9.176, 9.21, 3.88, 1);
       for (let i = 0; i < 3; i++) {
         put('cafeTable', 2.82, 5.72 + i * 3.6, 2.88, 2.71, 0, i);
         put('booth', 6.41, 5.72 + i * 3.6, 2.91, 1, -1);
       }
-      pair('tree', 4.3, 15.48, 1.44, 1.44);
+      pair('tree', 3.473, 15.641, 1.44, 1.44);
       break;
     case 'VCLOUNGE':
       pair('sofa', 3.77, 9.72, 5.6, 1.39, -1);
@@ -166,7 +166,7 @@ function venuePlan(key) {
       break;
     case 'BASYSTEMS':
       rows('computer', 3.22, [5.82, 9.13, 12.44], 4.4, 2.26);
-      pair('server', 4.57, 15.41, 3.1, 1.53);
+      pair('server', 4.224, 15.41, 3.1, 1.53);
       break;
     case 'SSFOLIO':
       pair('mapTable', 3.29, 7.28, 4.36, 4.05);
@@ -193,7 +193,7 @@ function venuePlan(key) {
     case 'GBBRIDGE':
       put('bridge', 0, 10.03, 9.61, 2.39);
       pair('buildingModel', 4.3, 5.67, 3.39, 1.84);
-      pair('drafting', 3.35, 14.48, 4.07, 2.52);
+      pair('drafting', 3.35, 14.819, 4.07, 2.52);
       break;
     case 'SFPOWER':
       pair('flywheel', 3.43, 7.89, 4.07, 4.29);
@@ -201,7 +201,7 @@ function venuePlan(key) {
       break;
     case 'CHGALLERY':
       rows('banquetBench', 3.44, [5.47, 7.41, 9.35], 4.58, 1.08);
-      platform('organ', 12.6, 4.13);
+      platform('organ', 12.943, 4.13);
       break;
     default:
       throw new Error('Missing interior plan for ' + key);

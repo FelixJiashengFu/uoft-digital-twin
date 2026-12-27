@@ -775,10 +775,12 @@ return class TwinControls {
     this.maxDist = maxDist;
     this.minPitch = minPitch;
     this.maxPitch = 1.5533; // 89°
-    this.zoomTau = 0.11;
+    this.zoomTau = 0.1;
     this.enabled = true;
 
     this.zoomPending = 0;
+    this.zoomTail = 0;
+    this.zoomStepLimit = 0;
     this.zoomAnchor = new THREE.Vector3();
     this.rotPending = new THREE.Vector2();
     this.panVel = new THREE.Vector2();
@@ -1010,6 +1012,9 @@ return class TwinControls {
       this.zoomAnchor.copy(p || this.target);
     }
     this.zoomPending = clamp(this.zoomPending + amount, -3, 3);
+    this.zoomTail = this.zoomPending;
+    // Keep the largest slice comparable to a normal first frame at 60 Hz.
+    this.zoomStepLimit = Math.abs(this.zoomPending) * 0.14;
   }
   zoomBy(amount) { this.zoomAround(null, null, amount); }
 
@@ -1092,6 +1097,7 @@ return class TwinControls {
 
   // ------------------------------------------------------------ per frame
   update(dt) {
+    const zoomElapsed = dt;
     dt = Math.min(dt, 0.1);
     let moving = this.dirty;
     this.dirty = false;
@@ -1108,7 +1114,11 @@ return class TwinControls {
       moving = true;
     } else {
       if (Math.abs(this.zoomPending) > 1e-4) {
-        const step = this.zoomPending * ease(dt, this.zoomTau);
+        // The easing clock advances in real time even after a dropped frame.
+        // Catch up over several draws, tapering near the destination.
+        this.zoomTail *= Math.exp(-zoomElapsed / this.zoomTau);
+        const limit = Math.min(this.zoomStepLimit, Math.abs(this.zoomPending) * 0.64);
+        const step = clamp(this.zoomPending - this.zoomTail, -limit, limit);
         this.zoomPending -= step;
         const k = this._scaleAbout(this.zoomAnchor, Math.exp(step));
         // stop draining once the zoom limit is reached, or when what is left is imperceptible
@@ -2289,6 +2299,9 @@ let searchIdx = [];
 const normalizeSearch = (s) => s.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f'’·.]/g, '').replace(/[-\s]+/g, ' ').trim();
 // Stable OSM references. A known room opens its full virtual route.
+/* @include gallery-objects.js */
+/* @include gallery-plan.js */
+/* @include gallery-views.js */
 /* @include venue-plan.js */
 /* @include teaching.js */
 const roomBuildings = {
@@ -2585,14 +2598,15 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { la
 let lastT = performance.now(), lastClock = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - lastT) / 1000);
+  const elapsed = Math.max(0, (now - lastT) / 1000);
+  const dt = Math.min(0.1, elapsed);
   lastT = now;
   if (window.twin) window.twin.frames++;
   if (campusWalk.active) {
     campusWalk.frame(dt,now);
     return;
   }
-  if (controls.update(dt)) dirty = true;
+  if (controls.update(elapsed)) dirty = true;
   preview?.update(dt);
   if (state.playing) {
     setTime(state.t + dt * 1000 * +speedEl.value);
@@ -2651,6 +2665,24 @@ $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh
 /* @include lecture.js */
 /* @include architecture.js */
 /* @include venue-finish.js */
+/* @include gallery-signatures.js */
+/* @include gallery-details.js */
+/* @include gallery-finishes.js */
+/* @include gallery-shell.js */
+/* @include gallery-roofs.js */
+/* @include gallery-backdrops.js */
+/* @include gallery-landmarks.js */
+/* @include gallery-stairs.js */
+/* @include gallery-halls.js */
+/* @include gallery-furniture.js */
+/* @include gallery-collections.js */
+/* @include gallery-prints.js */
+/* @include gallery-science.js */
+/* @include gallery-engineering.js */
+/* @include gallery-media.js */
+/* @include gallery-garden.js */
+/* @include gallery-sport.js */
+/* @include gallery-craft.js */
 /* @include venue-kit.js */
 /* @include venue-glass.js */
 /* @include venue-surfaces.js */
@@ -2665,6 +2697,7 @@ $('#langBtn').addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh
 /* @include venue-life.js */
 /* @include venue-feature.js */
 /* @include venue-lobby.js */
+/* @include lecture-details.js */
 /* @include indoor-scene.js */
 /* @include indoor-plan.js */
 /* @include walk-actors.js */

@@ -10,7 +10,21 @@ function zoomInspection(scale) {
   $('#wFocusIn').disabled = detailZoom >= 3.3;
   $('#wFocusOut').disabled = detailZoom <= 0.83;
 }
-function browseInteriors() {
+// A shortcut cycles through the themed rooms in floor order without
+// dropping the guide or splitting a multiplayer party.
+let guidedVisits = false;
+function stepInterior(delta = 1) {
+  if (!inside || photo || focusRoom || trip || root.querySelector('.w-sheet:not([hidden])')) return;
+  const room = world.roomAt(hero.p);
+  if (!room?.venue) return;
+  const local = venueEntries.filter((e) => e.b === world.building && e.venue);
+  const i = local.findIndex((e) => e.key === room.key);
+  if (i < 0 || local.length < 2) return;
+  const next = local[(i + local.length + delta) % local.length];
+  if (net || guidedVisits) guideRoom(next.key);
+  else visitRoom(next.key);
+}
+function browseInteriors(code, level) {
   if (photo || stage === 'lobby' || opening || $('#interiorsDialog').open) return;
   if (stage) {
     endInspection();
@@ -22,8 +36,12 @@ function browseInteriors() {
   }
   showInteriors({
     online: !!net || !!invited,
+    walk: !!stage && guidedVisits,
     current: inside && world.roomAt(hero.p)?.key,
+    building: typeof code === 'string' ? code : inside ? world.building.code : undefined,
+    level,
     visit({ b, key }, guided) {
+      guidedVisits = guided;
       if (!stage) enter(miOf(b), key, b.code, !guided);
       else if (guided || net) guideRoom(key);
       else visitRoom(key);
@@ -44,7 +62,7 @@ const venueViews = {
   ],
   HHGREAT: [
     ['Concert grand', '三角钢琴', -0.16, 1.68, 10.62, -2.28, 1.06, 13.28],
-    ['Stained glass', '玫瑰花窗', 0.04, 3.79, 11.74, 0, 5.48, 16.49],
+    ['Leaded windows', '菱格铅条窗', 0.04, 3.79, 11.74, 0, 5.48, 16.49],
   ],
   HHART: [
     ['Sculpture', '环形雕塑', 0, 1.46, 8.47, -2.35, 1.99, 10.42],
@@ -115,7 +133,7 @@ const venueViews = {
     ['Across the atrium', '中庭全景', -4.84, 2.32, 15.08, 0.74, 4.69, 7.29],
   ],
   SUCAFE: [
-    ['Coffee counter', '咖啡吧台', -0.56, 1.74, 7.92, -5.74, 1.61, 9.13],
+    ['Coffee counter', '咖啡吧台', -0.56, 1.74, 7.92, -5.74, 1.61, 8.4],
     ['Window seat', '靠窗座位', 0.29, 1.62, 8.24, 3.26, 1.06, 9.56],
   ],
   VCLOUNGE: [
@@ -183,7 +201,7 @@ function inspectVenue(index) {
   const room = inside && world.roomAt(hero.p);
   if (!room?.venue || (trip && trip.kind !== 'peer') || photo || root.querySelector('.w-sheet:not([hidden])'))
     return;
-  const views = venueViews[room.key];
+  const views = room.views || venueViews[room.key];
   focusIndex = (index + views.length) % views.length;
   focusRoom = room;
   detailZoom = 1;
@@ -207,7 +225,7 @@ function endInspection() {
 }
 function walkToDetail() {
   if (!focusRoom || world.roomAt(hero.p) !== focusRoom) return;
-  const [en, zh, x, , d, u, h, t] = venueViews[focusRoom.key][focusIndex];
+  const [en, zh, x, , d, u, h, t] = (focusRoom.views || venueViews[focusRoom.key])[focusIndex];
   const destination = world.nearest(focusRoom.at(x, d), 4);
   const view = { target: focusRoom.at(u, t), height: h };
   if (!destination || world.roomAt(destination) !== focusRoom) return;
@@ -236,7 +254,7 @@ function detailCamera() {
     endInspection();
     return;
   }
-  const [, , x, y, d, u, h, t] = venueViews[focusRoom.key][focusIndex];
+  const [, , x, y, d, u, h, t] = (focusRoom.views || venueViews[focusRoom.key])[focusIndex];
   const eye = focusRoom.at(x, d),
     aim = focusRoom.at(u, t);
   camera.position.set(eye.x, y, eye.z);

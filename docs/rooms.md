@@ -1,6 +1,6 @@
 # Classroom walks · 教室漫游
 
-This page covers the 38 lecture halls. See the [36 featured interiors](interiors.md) for reading rooms, studios, galleries and other campus spaces. 这里列出 38 间阶梯教室。另有 [36 处特色空间](interiors.md)，可以自由漫游或跟随向导。
+This page covers the 38 lecture halls. See the [250 featured interiors](interiors.md) for reading rooms, studios, galleries and other campus spaces. 这里列出 38 间阶梯教室。另有 [250 处特色空间](interiors.md)，可以自由漫游或跟随向导。
 
 [Join a walk](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1) · [中文入口](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh) · [Source catalogue](../data/teaching.json)
 
@@ -23,7 +23,7 @@ Each link starts a few game metres outside a marked entrance. Choose **Walk solo
 
 ## What the model represents · 模型范围
 
-The original 37 numbered rooms and one hall occupy 14 of the 45 game floors. The exterior portals sit on the campus model's OSM outlines. The lobby, corridors, room order, entrances, lifts, distances, furniture and lighting were designed for play. These lecture halls use one reusable 96-seat [Blender theatre](../assets/LM-162.blend) with distinct finishes and stage exhibits. Ninety-six is the size of the game's seating grid. Actual capacities vary. There is no live occupancy feed, official scheduling, accessibility verification or on-site wayfinding.
+The original 37 numbered rooms and one hall occupy 14 of the 132 game floors. The exterior portals sit on the campus model's OSM outlines. The lobby, corridors, room order, entrances, lifts, distances, furniture and lighting were designed for play. These lecture halls use one reusable 96-seat [Blender theatre](../assets/LM-162.blend) with distinct finishes and stage exhibits. Ninety-six is the size of the game's seating grid. Actual capacities vary. There is no live occupancy feed, official scheduling, accessibility verification or on-site wayfinding.
 
 原有的 37 间编号教室和一座礼堂采用共用的 Blender 阶梯教室模型，各院系的门厅、配色、墙面和教学模型有区别。每间的 96 个座位供玩家选座，不能据此判断学校教室实际容量。门牌、楼层图、行走距离和电梯位置仅用于虚拟校园。请以当前课程通知和现场标识为准。
 

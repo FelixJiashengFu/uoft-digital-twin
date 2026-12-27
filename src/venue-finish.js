@@ -1,6 +1,6 @@
 // Material coordinates are room-local and measured in metres. Grain follows
 // the wood across panel joints. The mipmapped noise stays quiet at a distance.
-function venueFinish(own) {
+function venueFinish(own, width = 14, depth = 16.5) {
   const pixels = new Uint8Array(128 * 128 * 4);
   let seed = 7321;
   for (let i = 0; i < pixels.length; i += 4) {
@@ -19,6 +19,7 @@ function venueFinish(own) {
   return (mat) => {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.venueNoise = { value: grain };
+      shader.uniforms.roomSize = { value: new THREE.Vector2(width / 2, depth) };
       shader.vertexShader =
         'varying vec3 vRoomPoint;\n' +
         shader.vertexShader.replace(
@@ -26,7 +27,7 @@ function venueFinish(own) {
           '#include <begin_vertex>\n vRoomPoint = (instanceMatrix * vec4(transformed, 1.0)).xyz;',
         );
       shader.fragmentShader =
-        'uniform sampler2D venueNoise; varying vec3 vRoomPoint;\n' +
+        'uniform sampler2D venueNoise; uniform vec2 roomSize; varying vec3 vRoomPoint;\n' +
         shader.fragmentShader.replace(
           '#include <color_fragment>',
           `
@@ -37,7 +38,7 @@ function venueFinish(own) {
           vec2 coarse = texture2D(venueNoise, plane * 0.036).rg - 0.5;
           float detail = texture2D(venueNoise, plane * vec2(0.031,0.89) + coarse * 0.018).r - 0.5;
           float textureLight = 1.0 + 0.052 * coarse.g + warm * (0.18 * detail + 0.076 * coarse.r);
-          float wallGap = min(7.0-abs(p.x), min(-p.z, p.z+16.5));
+          float wallGap = min(roomSize.x-abs(p.x), min(-p.z, p.z+roomSize.y));
           float skirting = mix(0.67, 1.0, smoothstep(0.0, 0.63, p.y));
           float edges = mix(0.83, 1.0, smoothstep(0.0, 0.46, wallGap));
           diffuseColor.rgb *= textureLight * skirting * edges;
