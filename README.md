@@ -4,6 +4,8 @@ Walk through the St. George campus with friends. Pick a Blender character, meet 
 
 **[Walk together](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1) · [中文联机入口](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh) · [从化学楼门口去 LM 162](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=LM&to=LM162) · [乘电梯去 SS 2102](https://felixjiashengfu.github.io/uoft-digital-twin/?walk=1&lang=zh&start=SS&to=SS2102)**
 
+<a href="https://github.com/FelixJiashengFu/uoft-digital-twin#start-of-content" title="Open the repository and select Star at the top right"><img src=".github/star.svg" width="192" height="36" alt="Star on GitHub · uoft-digital-twin"></a>
+
 ## Explore interiors · 室内漫游
 
 [**Open the gallery**](https://felixjiashengfu.github.io/uoft-digital-twin/?interiors=1) · [**中文室内目录**](https://felixjiashengfu.github.io/uoft-digital-twin/?lang=zh&interiors=1) · [All rooms and references](docs/interiors.md)

@@ -125,6 +125,14 @@ button { cursor: pointer; }
 .btn.lang { font-family: var(--f-mono); font-size: 12px; min-width: 44px; justify-content: center; }
 .btn svg { width: 14px; height: 14px; flex: none; }
 .spacer { flex: 1; }
+.brand .search { display: flex; align-items: center; gap: 8px; }
+.brand .search-box { flex: 1; min-width: 0; }
+.campus-star { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; min-height: 36px; padding-inline: 10px; border-radius: 7px; background: #ffffff14; color: #fff; font-size: 13px; text-decoration: none; font-weight: 600; white-space: nowrap; }
+.campus-star span:first-child { color: #ffdb81; font-size: 16px; }
+.campus-star:is(:hover,:focus-visible) { background: #305880; outline: 2px solid #b1e2ff; }
+@media (max-width: 1279px) {
+  .campus-star span:last-child { display: none; }
+}
 .search-box { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 42px; }
 .search-box svg { width: 16px; height: 16px; color: var(--ink-3); flex: none; }
 .search-box input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 14px; }
@@ -2121,6 +2129,7 @@ button.lb.poi { border: none; }
         <input id="q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" aria-controls="results" data-i18n-ph="searchPh" data-i18n-aria="searchAria">
         <kbd>/</kbd>
       </div>
+      <a class="campus-star" href="https://github.com/FelixJiashengFu/uoft-digital-twin" target="_blank" rel="noopener noreferrer" title="Star U of T Digital Twin on GitHub" aria-label="Star U of T Digital Twin on GitHub" lang="en"><span aria-hidden="true">★</span> <span>GitHub Star</span></a>
       <div class="card results" id="results" role="listbox" hidden></div>
     </div>
     <nav class="actions">
